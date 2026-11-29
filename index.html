@@ -1259,11 +1259,12 @@ function attCats(){
 let attCat=null;
 function openAtt(){
   $("att-grid").innerHTML='<div class="load">Bo\'limlar yuklanmoqda...</div>';
+  attCat=null;                                  /* kechikkan qayta chizishdan himoya */
   show("att");
   ensureData("attestatsiya.js",()=>!!(window.ATT&&window.ATT.groups&&window.ATT.groups.length))
     .then(()=>{
       sertSplit();
-      attCat=null;
+      if(attCat!==null)return;                  /* shu orada bo'lim ochildi — chizmaslik */
       $("att-grid").innerHTML=attCats().map(c=>
         `<button class="class-btn" data-attc="${c.id}"><div><div class="num">${c.icon}</div><div class="title">${esc(c.title)}</div></div><small>${c.n} variant · ${c.q} savol</small></button>`).join("");
     })
