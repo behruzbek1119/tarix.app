@@ -227,20 +227,51 @@
      Serverdan o'quvchilar o'rtachasini olib, Reyting bo'limida chiqaramiz. */
   var _dr = window.drawRating, _rc = null, _rf = false, _rd = false;
 
+  function initials(n) {
+    var w = String(n == null ? "" : n).trim().split(/\s+/);
+    var s = w[0] ? w[0].charAt(0) : "?";
+    if (w[1]) s += w[1].charAt(0);
+    return esc(s.toUpperCase());
+  }
+
   function renderRating(list) {
     var el = document.getElementById("ranks");
+    var pod = document.getElementById("podium");
     if (!el || !list || !list.length) return;
     var me = (typeof u !== "undefined" && u && u.first_name) ? u.first_name : "Siz";
+
+    /* 🏆 Podium: 2-o'rin — 1-o'rin — 3-o'rin (screenshot uslubi) */
+    if (pod) {
+      var order = [[1, "p2", "2"], [0, "p1", "1"], [2, "p3", "3"]];
+      pod.innerHTML = order.map(function (o) {
+        var r = list[o[0]];
+        if (!r) return "";
+        var cls = o[1];
+        return '<div class="pod ' + cls + '">' +
+          (cls === "p1" ? '<div class="crown">👑</div>' : '') +
+          '<div class="av">' + initials(r.name) + '</div>' +
+          '<span class="pn">' + esc(r.name) + '</span>' +
+          '<small>' + esc(r.avg_pct) + '%</small>' +
+          '<small class="dim">' + esc(r.tests) + ' test</small>' +
+          '<div class="st">' + o[2] + '</div></div>';
+      }).join("");
+    }
+
+    /* 📜 Reyting ro'yxati: 1-10-o'rinlar */
     var rows = list.slice(0, 10).map(function (r, i) {
-      var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1) + ".";
-      var mine = String(r.name) === me ? ' style="border-color:var(--gold)"' : "";
-      return '<div class="rk"' + mine + '><b>' + medal + '</b><span>' + esc(r.name) +
-        '</span><b>' + esc(r.avg_pct) + '%</b></div>';
+      var medal = i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + ".";
+      var mine = String(r.name) === me ? " me" : "";
+      return '<div class="rk' + mine + '">' +
+        '<b>' + medal + '</b>' +
+        '<span class="av sm">' + initials(r.name) + '</span>' +
+        '<span class="who">' + esc(r.name) +
+        '<small>' + esc(r.tests) + ' test · eng yuqori ' + esc(r.best_pct) + '%</small></span>' +
+        '<b>' + esc(r.avg_pct) + '%</b></div>';
     }).join("");
     var myLine = (P && P.tries) ? '<p class="note" style="margin-top:8px">Siz: o\'rtacha ' +
       Math.round(P.sumPct / P.tries) + '% · ' + P.tries + ' test · ' + P.pts + ' ball</p>' : "";
     el.innerHTML = rows +
-      '<p class="note" style="margin-top:8px">Umumiy reyting — o\'rtacha foiz bo\'yicha (barcha testlar asosida).</p>' +
+      '<p class="note" style="margin-top:8px">Reyting — barcha testlarning o\'rtacha foizi bo\'yicha.</p>' +
       myLine;
   }
 
