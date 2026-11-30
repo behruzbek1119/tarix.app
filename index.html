@@ -104,13 +104,24 @@ body.day .pl-hero{background:linear-gradient(135deg,rgba(201,138,24,.5),rgba(255
 .go.lock{background:rgba(255,255,255,.08);color:var(--mute)}
 .mile{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .mile:first-of-type{border-top:0}.mile .gl{width:34px;height:34px;color:var(--gold);flex:none}.mile.off .gl{color:var(--mute)}
-.podium{display:flex;align-items:flex-end;gap:8px;margin-top:18px}
-.pod{flex:1;text-align:center}.pod .av{margin:0 auto 6px}
-.pod .st{border-radius:12px 12px 0 0;background:linear-gradient(var(--lapis),var(--night2));border:1px solid var(--line);display:grid;place-items:start center;padding-top:8px;font:700 22px var(--serif);color:var(--gold)}
-.pod small{display:block;color:var(--mute);font-size:12.5px}
+.podium{display:flex;align-items:flex-end;gap:8px;margin-top:14px}
+.pod{flex:1;text-align:center;min-width:0}
+.pod .crown{font-size:22px;line-height:1;margin-bottom:4px;filter:drop-shadow(0 2px 6px rgba(255,215,90,.5))}
+.pod .av{margin:0 auto 6px}
+.pod .pn{display:block;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod small{display:block;color:var(--gold);font-size:12.5px;font-weight:700}
+.pod small.dim{color:var(--mute);font-weight:400;font-size:11px;margin-top:2px}
+.pod .st{border-radius:12px 12px 0 0;background:linear-gradient(var(--lapis),var(--night2));border:1px solid var(--line);border-bottom:0;display:grid;place-items:center;font:700 22px var(--serif);color:var(--gold)}
+.pod.p1 .st{height:98px}.pod.p2 .st{height:74px}.pod.p3 .st{height:58px}
 .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--serif);background:var(--lapis);border:2px solid var(--gold)}
+.av.sm{width:36px;height:36px;font-size:15px;border-width:2px;flex:none}
 .rk{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.rk:first-child{border-top:0}
-.rk b:first-child{width:22px;color:var(--mute)}.rk span{flex:1}
+.rk b:first-child{width:26px;color:var(--mute);text-align:center}.rk span{flex:1;min-width:0}
+.rk .who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .who small{display:block;color:var(--mute);font-size:11.5px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ranks .rk b:last-child{color:var(--gold);font:700 15px var(--serif);white-space:nowrap}
+#ranks .rk.me{background:rgba(217,174,86,.12);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:6px}
+#ranks .rk.me .who{color:var(--gold);font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.grid .card{margin:0}
 .grid b{font:700 24px var(--serif);display:block}.grid span{color:var(--mute);font-size:13px}
 .note{margin-top:14px;font-size:13px;color:var(--mute)}
@@ -219,6 +230,9 @@ background:var(--ink);color:var(--night);padding:11px 14px;border-radius:12px;fo
 .qi .qo button.qopt.wrong{border-color:#e05a5a;background:rgba(224,90,90,.14)}
 .qi .qo button.qopt:disabled{cursor:default;opacity:1}
 .att-sum{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:14px;text-align:center;margin-top:10px}
+.av-timer{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px;padding:10px 14px;border:1px solid var(--gold);border-radius:12px;background:rgba(217,174,86,.12);color:var(--gold);font-size:13.5px;font-weight:600;backdrop-filter:blur(6px)}
+.av-timer b{font:700 18px var(--serif);letter-spacing:.03em}
+.av-timer.warn{border-color:#E0586E;color:#E0586E;background:rgba(224,88,110,.12);animation:pop .4s ease}
 .att-sum b{display:block;font:700 30px var(--serif);color:var(--gold)}
 .att-sum span{color:var(--mute);font-size:13px}
 .ans-wrong,.ans-right{padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.45}
@@ -414,6 +428,7 @@ nav button{font-size:12px}
 <section class="view" id="v-att-view">
   <button class="back-btn" data-back="att">&larr; Bo'limlarga qaytish</button>
   <h2 id="av-title">Variant</h2><p class="sub" id="av-sub"></p>
+  <div class="av-timer" id="av-timer" hidden><span>⏳ Ishlash vaqti</span><b id="av-time">90:00</b></div>
   <div id="av-list"></div>
 </section>
 
@@ -979,13 +994,14 @@ function showResults(){
   const rw=modal.querySelector("#r-wrong"); if(rw) rw.onclick=()=>startTest(activeEra, wl);
   modal.querySelector("#r-again").onclick=()=>startTest(activeEra);
   modal.querySelector("#r-close").onclick=()=>modal.remove();
-  /* AI tahlil: natija botga yuboriladi, bot tahlil qaytaradi */
-  const rai=modal.querySelector("#r-ai");
-  if(rai) rai.onclick=()=>{
+  /* Natija botga avtomatik yuboriladi (reyting + shaxsiy tarix uchun).
+     Faqat to'liq test tugaganda yuboriladi — sayt record() qoidasi bilan bir xil. */
+  const sendNatija=()=>{
+    if(!(tg&&tg.sendData))return;
     try{
       const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
       let items=wrongList.map(x=>{const q=all[x.idx];return {q:q?q.q:"",s:x.sel}});
-      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items}};
+      let payload={t:"testnatija",auto:1,d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items}};
       let s=JSON.stringify(payload);
       /* Telegram sendData limiti 4096 bayt — limitdan oshmaslik uchun qisqartiramiz */
       if(bl(s)>3800){
@@ -1001,7 +1017,14 @@ function showResults(){
         payload.d.w=items; s=JSON.stringify(payload);
       }
       tg.sendData(s);
-    }catch(e){toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.")}
+    }catch(e){}
+  };
+  if(full)sendNatija();
+  /* AI tahlil: natijalar avtomatik kelgan — botga so'rov yuboriladi */
+  const rai=modal.querySelector("#r-ai");
+  if(rai) rai.onclick=()=>{
+    try{tg.sendData(JSON.stringify({t:"aitahlil"}))}
+    catch(e){toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.")}
   };
 }
 
@@ -1296,6 +1319,49 @@ function findAttVar(id){
   return null;
 }
 let avSel=null,avV=null,avDone=false;
+/* ⏳ Milliy sertifikat: har bir variantga 90 daqiqa ishlash vaqti */
+const SERT_TIME=90*60;                 /* 90 daqiqa */
+let avTID=null,avDL={};                /* variant id -> tugash vaqti (ms) */
+function avVid(){const v=avV;return String(v?(v.id!==undefined?v.id:v.n):"")}
+function avIsSert(){
+  const v=avV;if(!v)return false;
+  const gs=(window.ATT&&window.ATT.groups)||[];
+  return gs.some(g=>SERT_IDS.indexOf(g.id)>=0&&(g.variants||[]).indexOf(v)>=0);
+}
+function avStopTimer(){if(avTID){clearInterval(avTID);avTID=null}}
+function avTimerHide(){const b=$("av-timer");if(b)b.hidden=true;avStopTimer()}
+function avRenderTimer(){
+  const box=$("av-timer");if(!box)return;
+  if(!avIsSert()){box.hidden=true;avStopTimer();return}
+  box.hidden=false;
+  const id=avVid();
+  if(!avDL[id])avDL[id]=Date.now()+SERT_TIME*1000;   /* ochilganda 90 daqiqa */
+  avTick();
+  if(!avTID)avTID=setInterval(avTick,1000);
+}
+function avTick(){
+  if(!avV)return;
+  const dl=avDL[avVid()]||0;
+  const left=Math.max(0,Math.floor((dl-Date.now())/1000));
+  const el=$("av-time"),box=$("av-timer");
+  if(el)el.textContent=Math.floor(left/60)+":"+(left%60<10?"0":"")+(left%60);
+  if(box)box.classList.toggle("warn",left<=300);   /* oxirgi 5 daqiqa — qizil */
+  if(left<=0&&dl)avTimeUp();
+}
+function avTimeUp(){
+  avStopTimer();
+  const v=avV;if(!v)return;
+  const keyed=!!v.a&&v.a.length===v.questions.length;
+  haptic("err");
+  if(keyed){
+    toast("⏳ Vaqt tugadi! Natija hisoblandi.");
+    attCheck(true);                                /* javoblanmaganlar ham hisoblanadi */
+  }else{
+    toast("⏳ Vaqt tugadi! Javob berish to'xtatildi.");
+    avDone=true;renderAttView(false);
+  }
+  const b=$("av-timer");if(b)b.hidden=true;
+}
 document.addEventListener("input",e=>{const b=e.target.closest&&e.target.closest(".blank");if(b&&b.dataset.bk)avTxt[b.dataset.bk]=b.value});
 function openVariant(id){
   const v=findAttVar(id);
@@ -1309,6 +1375,7 @@ function openVariant(id){
     : (openN?`${v.questions.length} savol · Milliy sertifikat namunasi · ${v.questions.length-openN} ta test savoli belgilanadi, ${openN} ta ochiq (yozma)`:`${v.questions.length} savol · Milliy sertifikat namunasi`+(v.questions.length>=45?"":" · qisman yuklangan"));
   renderAttView(keyed);
   show("att-view");
+  avRenderTimer();                    /* Milliy sertifikat — 90 daqiqa taymer boshlanadi */
   window.scrollTo(0,0);
 }
 let avTxt={};
@@ -1365,16 +1432,18 @@ function renderAttView(keyed){
     <button class="go" id="av-check" style="margin-top:14px">${avDone?"Qayta yechish":"Tekshirish"}</button>`:"")
     ||'<p class="note">Savollar topilmadi.</p>';
 }
-function attCheck(){
+function attCheck(force){
   const v=avV;
   if(avDone){
     avSel=v.questions.map(()=>-1);avDone=false;
     const pre=v.id+"|";Object.keys(avTxt).forEach(k=>{if(k.indexOf(pre)===0)delete avTxt[k]});
-    renderAttView(true);window.scrollTo(0,0);return}
+    delete avDL[avVid()];            /* qayta yechish — 90 daqiqa qaytadan boshlanadi */
+    renderAttView(true);avRenderTimer();window.scrollTo(0,0);return}
   const keyed=!!v.a&&v.a.length===v.questions.length;
   const un=avSel.reduce((s,x,i)=>s+((v.questions[i].o&&v.questions[i].o.length&&x===-1)?1:0),0);
-  if(un){toast(un+" savol javoblanmagan. Avval barcha savollarga javob bering.");return}
+  if(un&&!force){toast(un+" savol javoblanmagan. Avval barcha savollarga javob bering.");return}
   avDone=true;
+  avStopTimer();                      /* tekshirildi — taymer to'xtaydi */
   let ok=0;
   v.questions.forEach((q,i)=>{
     if(q.o&&q.o.length){if(keyed&&avSel[i]===v.a[i])ok++}
