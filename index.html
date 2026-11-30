@@ -233,6 +233,17 @@ background:var(--ink);color:var(--night);padding:11px 14px;border-radius:12px;fo
 .av-timer{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px;padding:10px 14px;border:1px solid var(--gold);border-radius:12px;background:rgba(217,174,86,.12);color:var(--gold);font-size:13.5px;font-weight:600;backdrop-filter:blur(6px)}
 .av-timer b{font:700 18px var(--serif);letter-spacing:.03em}
 .av-timer.warn{border-color:#E0586E;color:#E0586E;background:rgba(224,88,110,.12);animation:pop .4s ease}
+/* ▶️ Milliy sertifikat: taymer BOSHLASHdan oldin kiritiladigan start ekrani */
+.av-start{margin-top:16px;padding:26px 18px 22px;border:1px solid var(--gold);border-radius:20px;background:linear-gradient(165deg,rgba(217,174,86,.16),rgba(255,255,255,.03));text-align:center;animation:pop .35s ease}
+.av-start .ic{font-size:46px;line-height:1;filter:drop-shadow(0 3px 10px rgba(255,215,90,.35))}
+.av-start h3{margin:10px 0 4px;font:700 26px var(--serif);color:var(--gold);letter-spacing:.01em}
+.av-start .cap{color:var(--mute);font-size:13px}
+.av-start .cards{display:flex;gap:10px;margin:16px 0 4px}
+.av-start .cards .c{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px}
+.av-start .cards .c b{display:block;font:700 21px var(--serif);color:var(--gold)}
+.av-start .cards .c span{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.av-start .go{width:100%;margin-top:16px;padding:14px;font-size:17px;letter-spacing:.06em}
+.av-start .hint{margin-top:12px;font-size:12.5px;color:var(--mute);line-height:1.6}
 .att-sum b{display:block;font:700 30px var(--serif);color:var(--gold)}
 .att-sum span{color:var(--mute);font-size:13px}
 .ans-wrong,.ans-right{padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.45}
@@ -1322,6 +1333,8 @@ let avSel=null,avV=null,avDone=false;
 /* ⏳ Milliy sertifikat: har bir variantga 90 daqiqa ishlash vaqti */
 const SERT_TIME=90*60;                 /* 90 daqiqa */
 let avTID=null,avDL={};                /* variant id -> tugash vaqti (ms) */
+try{avDL=JSON.parse(localStorage.getItem("tarix_dl")||"{}")||{}}catch(e){avDL={}}
+function avSaveDL(){try{localStorage.setItem("tarix_dl",JSON.stringify(avDL))}catch(e){}}
 function avVid(){const v=avV;return String(v?(v.id!==undefined?v.id:v.n):"")}
 function avIsSert(){
   const v=avV;if(!v)return false;
@@ -1329,13 +1342,50 @@ function avIsSert(){
   return gs.some(g=>SERT_IDS.indexOf(g.id)>=0&&(g.variants||[]).indexOf(v)>=0);
 }
 function avStopTimer(){if(avTID){clearInterval(avTID);avTID=null}}
-function avTimerHide(){const b=$("av-timer");if(b)b.hidden=true;avStopTimer()}
+function avHideStart(){const s=$("av-start");if(s)s.remove()}
+/* ▶️ Start ekrani: savollar SHU YERDAN emas, "Boshlash" bosilgandan keyin boshlanadi */
+function avShowStart(){
+  avStopTimer();
+  const box=$("av-timer");if(box)box.hidden=true;
+  avHideStart();
+  const v=avV;if(!v)return;
+  const n=v.questions.length;
+  const boxL=$("av-list");if(!boxL)return;
+  boxL.innerHTML="";                     /* savollar Start bosilmaguncha ko'rinmaydi */
+  const el=document.createElement("div");
+  el.className="av-start";el.id="av-start";
+  el.innerHTML=`<div class="ic">⏱️</div>
+    <h3>Tayyorlang</h3>
+    <p class="cap">Savollar ishga tushgandan keyin ochiladi</p>
+    <div class="cards">
+      <div class="c"><b>${n}</b><span>savol</span></div>
+      <div class="c"><b>90</b><span>daqiqa</span></div>
+      <div class="c"><b>▶</b><span>bosib boshlang</span></div>
+    </div>
+    <button type="button" class="go" id="av-go">▶ Boshlash</button>
+    <p class="hint">90 daqiqa taymer faqat <b>Boshlash</b> tugmasini bosganingizdan keyin ishlaydi.<br>Vaqt tugaganda natija avtomatik hisoblanadi.</p>`;
+  boxL.appendChild(el);
+}
+function avBegin(){
+  haptic("tap");
+  const v=avV;if(!v)return;
+  const id=avVid();
+  avDL[id]=Date.now()+SERT_TIME*1000;   /* Start bosildi — 90 daqiqa o'shandan boshlanadi */
+  avSaveDL();
+  avHideStart();
+  const keyed=!!v.a&&v.a.length===v.questions.length;
+  renderAttView(keyed);
+  avRenderTimer();
+  window.scrollTo(0,0);
+}
 function avRenderTimer(){
   const box=$("av-timer");if(!box)return;
-  if(!avIsSert()){box.hidden=true;avStopTimer();return}
-  box.hidden=false;
+  if(!avIsSert()){box.hidden=true;avStopTimer();avHideStart();return}
+  if(avDone){box.hidden=true;avStopTimer();avHideStart();return}   /* natija ko'rsatilgan */
   const id=avVid();
-  if(!avDL[id])avDL[id]=Date.now()+SERT_TIME*1000;   /* ochilganda 90 daqiqa */
+  if(!avDL[id]){avShowStart();return}                              /* Start bosilmagan */
+  avHideStart();
+  box.hidden=false;
   avTick();
   if(!avTID)avTID=setInterval(avTick,1000);
 }
@@ -1437,13 +1487,14 @@ function attCheck(force){
   if(avDone){
     avSel=v.questions.map(()=>-1);avDone=false;
     const pre=v.id+"|";Object.keys(avTxt).forEach(k=>{if(k.indexOf(pre)===0)delete avTxt[k]});
-    delete avDL[avVid()];            /* qayta yechish — 90 daqiqa qaytadan boshlanadi */
+    delete avDL[avVid()];avSaveDL();    /* qayta yechish — 90 daqiqa qaytadan boshlanadi */
     renderAttView(true);avRenderTimer();window.scrollTo(0,0);return}
   const keyed=!!v.a&&v.a.length===v.questions.length;
   const un=avSel.reduce((s,x,i)=>s+((v.questions[i].o&&v.questions[i].o.length&&x===-1)?1:0),0);
   if(un&&!force){toast(un+" savol javoblanmagan. Avval barcha savollarga javob bering.");return}
   avDone=true;
   avStopTimer();                      /* tekshirildi — taymer to'xtaydi */
+  {const tb=$("av-timer");if(tb)tb.hidden=true}
   let ok=0;
   v.questions.forEach((q,i)=>{
     if(q.o&&q.o.length){if(keyed&&avSel[i]===v.a[i])ok++}
@@ -1474,6 +1525,7 @@ const qo=e.target.closest("[data-qi]");if(qo){
   qo.parentElement.querySelectorAll(".qopt").forEach(b=>b.classList.toggle("sel",b===qo));
   return}
 const ck=e.target.closest("#av-check");if(ck){attCheck();return}
+const go=e.target.closest("#av-go");if(go){avBegin();return}
 const mv=e.target.closest("[data-mv]");if(mv){const i=+mv.dataset.mv;haptic("tap");const C=CLASSES[curCls];startTest(i<0?(C.subj?curCls+"mA":C.era):curCls+"m"+i);return}
 const qh=e.target.closest(".qa-header");if(qh){qh.parentElement.classList.toggle("open");return}
 const bk=e.target.closest("[data-back]");if(bk){show(bk.dataset.back);return}
