@@ -113,7 +113,8 @@ body.day .pl-hero{background:linear-gradient(135deg,rgba(201,138,24,.5),rgba(255
 .pod small.dim{color:var(--mute);font-weight:400;font-size:11px;margin-top:2px}
 .pod .st{border-radius:12px 12px 0 0;background:linear-gradient(var(--lapis),var(--night2));border:1px solid var(--line);border-bottom:0;display:grid;place-items:center;font:700 22px var(--serif);color:var(--gold)}
 .pod.p1 .st{height:98px}.pod.p2 .st{height:74px}.pod.p3 .st{height:58px}
-.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--serif);background:var(--lapis);border:2px solid var(--gold)}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--serif);background:var(--lapis);border:2px solid var(--gold);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .av.sm{width:36px;height:36px;font-size:15px;border-width:2px;flex:none}
 .rk{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.rk:first-child{border-top:0}
 .rk b:first-child{width:26px;color:var(--mute);text-align:center}.rk span{flex:1;min-width:0}
@@ -1012,7 +1013,7 @@ function showResults(){
     try{
       const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
       let items=wrongList.map(x=>{const q=all[x.idx];return {q:q?q.q:"",s:x.sel}});
-      let payload={t:"testnatija",auto:1,d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items}};
+      let payload={t:"testnatija",auto:1,ph:myPhotoUrl(),d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items}};
       let s=JSON.stringify(payload);
       /* Telegram sendData limiti 4096 bayt — limitdan oshmaslik uchun qisqartiramiz */
       if(bl(s)>3800){
@@ -1549,6 +1550,8 @@ let gY=G_MIN,gBall=0,gOk=0,gN=0,gT0=0,gTick=null,gQ=null,gLock=false,gPool=[],gE
 let gCombo=0,gBoss=null,gPower={fifty:1,time:1,eye:1};
 
 function gMyUid(){try{return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||0}catch(e){return 0}}
+/* 📷 Telegram profil rasmi (Reyting avatari uchun botga yuboriladi) */
+function myPhotoUrl(){try{return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.photo_url)||""}catch(e){return ""}}
 
 function gLoadPool(){
   return Promise.allSettled([
@@ -1956,6 +1959,6 @@ setInterval(nextSky,9000);
 function bootApp(){renderDaily();store.get(v=>{try{if(v)Object.assign(P,JSON.parse(v))}catch(e){}P.prog=P.prog||{};refresh();renderDaily()})}
 if(!LOCKED){bootApp()}else{UNLOCK_CB=bootApp}   /* token asinxron tekshirilsa — keyin ishga tushadi */
 </script>
-<script src="sync.js?v=6"></script>
+<script src="sync.js?v=7"></script>
 </body>
 </html>

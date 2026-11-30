@@ -234,7 +234,36 @@
     return esc(s.toUpperCase());
   }
 
+  /* 📷 fotolar.json — bot yig'gan Telegram profil rasmlari */
+  var _ft = null, _ftp = null;
+  function loadFotos(cb) {
+    if (_ft) { cb(); return; }
+    if (_ftp) { _ftp.push(cb); return; }
+    _ftp = [cb];
+    function done(d) {
+      _ft = {};
+      (Array.isArray(d) ? d : []).forEach(function (x) {
+        var u = x.ph || (x.file ? x.file : "");
+        if (!u) return;
+        if (x.name) _ft[String(x.name).trim().toLowerCase()] = u;
+        if (x.first) _ft[String(x.first).trim().toLowerCase()] = u;
+      });
+      var q = _ftp; _ftp = null;
+      q.forEach(function (f) { try { f(); } catch (e) {} });
+    }
+    fetch("fotolar.json?cb=" + Date.now())
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(done)
+      .catch(function () { done([]); });
+  }
+  function avatar(name) {
+    var u = _ft ? _ft[String(name).trim().toLowerCase()] : "";
+    return u ? '<img src="' + esc(u) + '" alt="" loading="lazy">' : initials(name);
+  }
+
   function renderRating(list) {
+    loadFotos(paint);
+    function paint() {
     var el = document.getElementById("ranks");
     var pod = document.getElementById("podium");
     if (!el || !list || !list.length) return;
@@ -249,7 +278,7 @@
         var cls = o[1];
         return '<div class="pod ' + cls + '">' +
           (cls === "p1" ? '<div class="crown">👑</div>' : '') +
-          '<div class="av">' + initials(r.name) + '</div>' +
+          '<div class="av">' + avatar(r.name) + '</div>' +
           '<span class="pn">' + esc(r.name) + '</span>' +
           '<small>' + esc(r.avg_pct) + '%</small>' +
           '<small class="dim">' + esc(r.tests) + ' test</small>' +
@@ -263,7 +292,7 @@
       var mine = String(r.name) === me ? " me" : "";
       return '<div class="rk' + mine + '">' +
         '<b>' + medal + '</b>' +
-        '<span class="av sm">' + initials(r.name) + '</span>' +
+        '<span class="av sm">' + avatar(r.name) + '</span>' +
         '<span class="who">' + esc(r.name) +
         '<small>' + esc(r.tests) + ' test · eng yuqori ' + esc(r.best_pct) + '%</small></span>' +
         '<b>' + esc(r.avg_pct) + '%</b></div>';
@@ -273,6 +302,7 @@
     el.innerHTML = rows +
       '<p class="note" style="margin-top:8px">Reyting — barcha testlarning o\'rtacha foizi bo\'yicha.</p>' +
       myLine;
+    } /* paint */
   }
 
   if (typeof _dr === "function") {
