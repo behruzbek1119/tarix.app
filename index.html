@@ -1387,11 +1387,11 @@ function avRenderTimer(){
   if(!avDL[id]){avShowStart();return}                              /* Start bosilmagan */
   avHideStart();
   box.hidden=false;
-  avTick();
-  if(!avTID)avTID=setInterval(avTick,1000);
+  avTick();                                  /* muddat o'tgan bo'lsa shu yerda hisoblanadi */
+  if(!avDone&&avDL[avVid()]&&!avTID)avTID=setInterval(avTick,1000);
 }
 function avTick(){
-  if(!avV)return;
+  if(!avV||avDone)return;                   /* natija ko'rsatilgan — taymer ishlamaydi */
   const dl=avDL[avVid()]||0;
   const left=Math.max(0,Math.floor((dl-Date.now())/1000));
   const el=$("av-time"),box=$("av-timer");
