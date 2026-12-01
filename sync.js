@@ -245,8 +245,8 @@
       (Array.isArray(d) ? d : []).forEach(function (x) {
         var u = x.ph || (x.file ? x.file : "");
         if (!u) return;
-        if (x.name) _ft[String(x.name).trim().toLowerCase()] = u;
-        if (x.first) _ft[String(x.first).trim().toLowerCase()] = u;
+        var add = function (k) { if (k) _ft[String(k).trim().toLowerCase()] = u; };
+        add(x.name); add(x.first); add(x.last);
       });
       var q = _ftp; _ftp = null;
       q.forEach(function (f) { try { f(); } catch (e) {} });
