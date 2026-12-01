@@ -261,12 +261,26 @@
     return u ? '<img src="' + esc(u) + '" alt="" loading="lazy">' : initials(name);
   }
 
+  function fmt(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+
   function renderRating(list) {
+    /* 📊 BALL = testlar soni × o'rtacha foiz.
+       15 testda 97% (1455 ball) > 1 testda 100% (100 ball):
+       ko'p test yechgan, yuqori foizli o'quvchi yuqori o'ringa chiqadi. */
+    list = (Array.isArray(list) ? list : []).map(function (r) {
+      var t = Number(r.tests) || 0, a = Number(r.avg_pct) || 0;
+      return { name: r.name, tests: t, avg_pct: a, best_pct: Number(r.best_pct) || 0,
+               ball: Math.round(t * a) };
+    }).sort(function (a, b) {
+      return b.ball - a.ball || b.avg_pct - a.avg_pct || b.tests - a.tests;
+    });
     loadFotos(paint);
     function paint() {
     var el = document.getElementById("ranks");
     var pod = document.getElementById("podium");
-    if (!el || !list || !list.length) return;
+    if (!el || !list.length) return;
     var me = (typeof u !== "undefined" && u && u.first_name) ? u.first_name : "Siz";
 
     /* 🏆 Podium: 2-o'rin — 1-o'rin — 3-o'rin (screenshot uslubi) */
@@ -280,13 +294,13 @@
           (cls === "p1" ? '<div class="crown">👑</div>' : '') +
           '<div class="av">' + avatar(r.name) + '</div>' +
           '<span class="pn">' + esc(r.name) + '</span>' +
-          '<small>' + esc(r.avg_pct) + '%</small>' +
-          '<small class="dim">' + esc(r.tests) + ' test</small>' +
+          '<small>' + fmt(r.ball) + ' ball</small>' +
+          '<small class="dim">' + esc(r.tests) + ' test · ' + esc(r.avg_pct) + '% o\'rtacha</small>' +
           '<div class="st">' + o[2] + '</div></div>';
       }).join("");
     }
 
-    /* 📜 Reyting ro'yxati: 1-10-o'rinlar */
+    /* 📜 Reyting ro'yxati: 1-10-o'rinlar (ball bo'yicha) */
     var rows = list.slice(0, 10).map(function (r, i) {
       var medal = i < 3 ? ["🥇", "🥈", "🥉"][i] : (i + 1) + ".";
       var mine = String(r.name) === me ? " me" : "";
@@ -294,13 +308,13 @@
         '<b>' + medal + '</b>' +
         '<span class="av sm">' + avatar(r.name) + '</span>' +
         '<span class="who">' + esc(r.name) +
-        '<small>' + esc(r.tests) + ' test · eng yuqori ' + esc(r.best_pct) + '%</small></span>' +
-        '<b>' + esc(r.avg_pct) + '%</b></div>';
+        '<small>' + esc(r.tests) + ' test · o\'rtacha ' + esc(r.avg_pct) + '%</small></span>' +
+        '<b>' + fmt(r.ball) + ' ball</b></div>';
     }).join("");
-    var myLine = (P && P.tries) ? '<p class="note" style="margin-top:8px">Siz: o\'rtacha ' +
-      Math.round(P.sumPct / P.tries) + '% · ' + P.tries + ' test · ' + P.pts + ' ball</p>' : "";
+    var myLine = (typeof P !== "undefined" && P && P.tries) ? '<p class="note" style="margin-top:8px">Siz: ' +
+      P.tries + ' test · o\'rtacha ' + Math.round(P.sumPct / P.tries) + '%</p>' : "";
     el.innerHTML = rows +
-      '<p class="note" style="margin-top:8px">Reyting — barcha testlarning o\'rtacha foizi bo\'yicha.</p>' +
+      '<p class="note" style="margin-top:8px">Ball = testlar soni × o\'rtacha foiz. Ko\'p test yechgan va yuqori foizli o\'quvchilar yuqori o\'ringa chiqadi.</p>' +
       myLine;
     } /* paint */
   }
@@ -311,7 +325,7 @@
       if (_rd) { renderRating(_rc); return; }
       if (_rf) return;
       _rf = true;
-      rpc("rating_top", {}).then(function (d) {
+      rpc("rating_top", {p_limit: 50}).then(function (d) {
         _rc = Array.isArray(d) ? d : [];
         _rd = true; _rf = false;
         renderRating(_rc);
