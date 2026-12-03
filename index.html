@@ -198,6 +198,20 @@ background:var(--ink);color:var(--night);padding:11px 14px;border-radius:12px;fo
 .row-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:8px}
 .row-card small{color:var(--mute);white-space:nowrap}
 .row-card>span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 🤖 AI Tahlil kartasi + AI qidiruv */
+.ai-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;transition:transform .15s,border-color .2s}
+.ai-card:active{transform:scale(.98)}
+.ai-ic{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,rgba(47,208,160,.28),rgba(68,87,232,.35));border:1px solid rgba(47,208,160,.45)}
+.ai-card b,.ai-card .s{display:block}
+.ai-card b{font-size:15.5px}
+.ai-card .s{color:var(--mute);font-size:13px}
+.ai-card .ch{margin-left:auto;color:var(--mute);font-size:22px;line-height:1}
+.ai-ask{margin-top:10px;width:100%;padding:11px;border-radius:12px;text-align:center;font-weight:600;background:rgba(47,208,160,.15);border:1px solid #2FD0A0;color:#2FD0A0}
+.ai-ask:disabled{opacity:.4;cursor:default}
+.src{display:inline-block;margin-top:7px;font-size:11.5px;color:var(--gold);background:rgba(242,199,92,.12);border:1px solid rgba(242,199,92,.35);padding:2px 9px;border-radius:999px}
+.ai-res .row-card{display:block}
+.ai-res .row-card b{display:block;font-size:14.5px;line-height:1.4}
+.ai-load{margin-top:8px;color:var(--mute);font-size:13.5px}
 .att-note{margin-top:14px;padding:12px 14px;border:1px dashed var(--gold);border-radius:14px;color:var(--gold);font-size:13.5px;line-height:1.55}
 .qi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
 .qi .n{color:var(--gold);font:700 13px var(--serif)}
@@ -357,6 +371,18 @@ nav button{font-size:12px}
     <span class="sky-cap" id="sky-cap"></span>
     <svg class="sk" viewBox="0 0 390 150" preserveAspectRatio="xMidYMax slice"><use href="#sky"/></svg></div>
   <div class="card q"><p class="sub">Kun savoli · to'g'ri javob +10 ball</p><h3 id="dq-text">Yuklanmoqda...</h3><div class="opts" id="opts"></div></div>
+  <button class="ai-card" id="ai-tahlil">
+    <span class="ai-ic">🧠</span>
+    <span><b>AI Tahlil</b><span class="s">Bepul shaxsiy tahlil</span></span>
+    <span class="ch">&rsaquo;</span>
+  </button>
+  <div class="card" style="margin-top:12px">
+    <h3 style="font-size:17px">🔍 AI qidiruv</h3>
+    <p class="sub">Savolingizni yozing — sayt manbalaridan javob topamiz.</p>
+    <input id="ai-q" class="search" style="margin-top:8px" placeholder="Masalan: Amir Temur qachon tug'ilgan?" autocomplete="off">
+    <div id="ai-res" class="ai-res"></div>
+    <button id="ai-ask" class="ai-ask">🤖 AI javob olish</button>
+  </div>
   <div class="card"><h3 style="font-size:17px">Ipak yo'li karvoni</h3>
     <p class="sub">Har kuni mashq qilsangiz, karvon bir manzil oldinga yuradi.</p><div class="road" id="road"></div></div>
   <h2>Davr</h2><p class="sub">6-sinf bo'limini tanlang.</p><div id="eras"></div>
@@ -1014,7 +1040,7 @@ function showResults(){
     try{
       const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
       let items=wrongList.map(x=>{const q=all[x.idx];return {q:q?q.q:"",s:x.sel}});
-      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items}};
+      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items,ai:1}};
       let s=JSON.stringify(payload);
       /* Telegram sendData limiti 4096 bayt — limitdan oshmaslik uchun qisqartiramiz */
       if(bl(s)>3800){
@@ -1793,6 +1819,124 @@ function plPick(i,j){
 $("pl-list").addEventListener("click",e=>{const b=e.target.closest("[data-pl]");if(b){haptic("tap");openPlace(b.dataset.pl)}});
 $("pl-quiz").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)plPick(+b.dataset.i,+b.dataset.j)});
 renderPlaces();
+
+/* ===== 🤖 AI TAHLIL KARTASI (bosh sahifa) ===== */
+(function(){
+  const btn=$("ai-tahlil"); if(!btn)return;
+  btn.onclick=()=>{
+    haptic("tap");
+    if(tg&&tg.sendData){
+      try{ tg.sendData(JSON.stringify({t:"aitahlil"})); toast("AI tahlil botga yuborildi — javob kuting ✅"); }
+      catch(e){ toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.") }
+    }else{
+      /* Brauzerda (Telegram'siz): lokal statistika ko'rsatiladi */
+      if(!P.tries){ toast("Hozircha test yechmadingiz — birinchi testni yeching."); return }
+      const avg=Math.round(P.sumPct/P.tries);
+      toast("📊 Testlar: "+P.tries+" · O'rtacha: "+avg+"% · Streak: "+P.streak+" kun");
+    }
+  };
+})();
+
+/* ===== 🔍 AI QIDIRUV: sayt manbalaridan instant qidiruv + bot orqali AI javob ===== */
+const AIFILES=[
+  ["savoljavob.js",    ()=>!!(window.QA6&&window.QA6.length)],
+  ["savoljavob711.js", ()=>!!(window.QA711&&Object.keys(window.QA711).length)],
+  ["mauzular.js",      ()=>!!(window.MAVZU_TEST&&window.MAVZU_TEST.groups)],
+  ["mauzular711.js",   ()=>!!(window.MAVZU711&&Object.keys(window.MAVZU711).length)],
+  ["qollanma711.js",   ()=>!!(window.QOLL711&&Object.keys(window.QOLL711).length)]
+];
+let AIP=null, AIDONE=false, AIIDX=null;
+function aiReady(){
+  if(!AIP)AIP=Promise.allSettled(AIFILES.map(f=>ensureData(f[0],f[1]))).then(()=>{AIIDX=null;AIDONE=true});
+  return AIP;
+}
+const aiNorm=s=>String(s||"").toLowerCase().replace(/[‘’ʻ`´']/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const aiStrip=s=>String(s||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+function aiIndex(){
+  if(AIIDX)return AIIDX;
+  const out=[];
+  const add=(m,q,a,t)=>{q=aiStrip(q);a=aiStrip(a);if(q||a)out.push({m:m,q:q,a:a,t:aiStrip(t)})};
+  const cls=k=>{
+    try{ if(typeof CLASSES!=="undefined"&&CLASSES[k]&&CLASSES[k].label)return CLASSES[k].label }catch(e){}
+    const x=String(k).match(/\d+/); return x?x[0]+"-sinfl":"";
+  };
+  const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
+  try{ arr(window.QA6).forEach(tp=>arr(tp.items).forEach(it=>add("6-sinf · Savol-javob",it.q,it.a,tp.title))) }catch(e){}
+  try{ Object.keys(window.QA711||{}).forEach(k=>arr(window.QA711[k]).forEach(tp=>arr(tp.items).forEach(it=>add(cls(k)+" · Savol-javob",it.q,it.a,tp.title)))) }catch(e){}
+  try{ Object.keys(QA_EXTRA).forEach(k=>arr(QA_EXTRA[k]).forEach(tp=>arr(tp.items).forEach(it=>add(cls(k)+" · Savol-javob",it.q,it.a,tp.title)))) }catch(e){}
+  try{ arr((window.MAVZU_TEST||{}).groups).forEach(g=>arr(g.questions).forEach(it=>add("6-sinf · Mavzu test",it.q,(it.o||[])[it.a],g.title))) }catch(e){}
+  try{ Object.keys(window.MAVZU711||{}).forEach(k=>arr((window.MAVZU711[k]||{}).groups).forEach(g=>arr(g.questions).forEach(it=>add(cls(k)+" · Mavzu test",it.q,(it.o||[])[it.a],g.title)))) }catch(e){}
+  try{ Object.keys(window.QOLL711||{}).forEach(k=>{const o=window.QOLL711[k]||{};arr(o.blocks).forEach(b=>add(cls(k)+" · Qo'llanma",b.h,b.t,o.title))}) }catch(e){}
+  try{ arr(typeof PLACES!=="undefined"?PLACES:window.PLACES).forEach(p=>add("Joylar",p.name+" — "+p.city,p.info)) }catch(e){}
+  try{
+    const G=(typeof GUIDE!=="undefined"?GUIDE:{})[6]||{};
+    const person=x=>{ if(Array.isArray(x))add("6-sinf · Qo'llanma",x[0]+" — "+x[1],(x[2]?x[2]+": ":"")+x[3]) };
+    Object.keys(G.bobs||{}).forEach(k=>arr(G.bobs[k]).forEach(person));
+    arr(G.people).forEach(person);
+    arr(G.tables).forEach(t=>{ if(Array.isArray(t))add("6-sinf · Qo'llanma",t[0],arr(t[2]).map(r=>arr(r).join(" — ")).join(" · ")) });
+  }catch(e){}
+  try{ arr(window.SAVOLLAR&&window.SAVOLLAR[0]).forEach(it=>add("6-sinf · Test savollari",it.q,(it.o||[])[it.a])) }catch(e){}
+  AIIDX=out; return out;
+}
+function aiSearch(q){
+  const toks=aiNorm(q).split(" ").filter(t=>t.length>1);
+  if(!toks.length)return [];
+  const need=Math.max(1,Math.ceil(toks.length*0.6)), res=[];
+  aiIndex().forEach(it=>{
+    const nq=aiNorm(it.q), na=aiNorm(it.a), nt=aiNorm(it.t);
+    let sc=0, hit=0;
+    toks.forEach(t=>{
+      let h=0;
+      if(nq.indexOf(t)>=0){sc+=3;h=1}
+      if(na.indexOf(t)>=0){sc+=2;h=1}
+      if(nt.indexOf(t)>=0){sc+=2;h=1}
+      if(h)hit++;
+    });
+    if(hit>=need)res.push({it:it,sc:sc});
+  });
+  res.sort((a,b)=>b.sc-a.sc);
+  return res.slice(0,12).map(r=>{
+    const it=r.it, a=it.a||it.t||"";
+    return {m:it.m,q:it.q,t:it.t,a:a,snip:a.length>170?a.slice(0,170)+"…":a};
+  });
+}
+function aiRender(list){
+  const box=$("ai-res"); if(!box)return;
+  if(!list.length){ box.innerHTML='<div class="row-card" style="display:block"><b>Topilmadi</b><p class="sub" style="margin-top:4px">Boshqa so\'z bilan qidiring yoki AI javob tugmasini bosing.</p></div>'; return }
+  box.innerHTML=list.slice(0,7).map(r=>`<div class="row-card" style="display:block"><b>${esc(r.q||r.t||"Savol")}</b>${r.snip?`<p class="sub" style="margin-top:4px">${esc(r.snip)}</p>`:""}<span class="src">📎 ${esc(r.m)}</span></div>`).join("");
+}
+let aiTm=null, aiLast="";
+function aiGo(){
+  const box=$("ai-res"); if(!box)return;
+  const q=$("ai-q").value.trim();
+  if(q.length<2){ box.innerHTML=""; aiLast=""; return }
+  if(q===aiLast)return; aiLast=q;
+  const run=()=>{ if($("ai-q").value.trim()===q)aiRender(aiSearch(q)) };
+  if(AIDONE)run();
+  else{ if(!AIP)box.innerHTML='<div class="ai-load">⏳ Manbalar yuklanmoqda...</div>'; aiReady().then(run) }
+}
+(function(){
+  const q=$("ai-q"); if(!q)return;
+  q.addEventListener("input",()=>{clearTimeout(aiTm);aiTm=setTimeout(aiGo,250)});
+  q.addEventListener("focus",()=>{if(!AIP)aiReady()});
+  const ask=$("ai-ask");
+  if(ask)ask.onclick=()=>{
+    haptic("tap");
+    const v=q.value.trim();
+    if(v.length<2){toast("Avval savolingizni yozing.");return}
+    if(!(tg&&tg.sendData)){toast("AI javob faqat Telegram ilovasida ishlaydi.");return}
+    const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
+    const go=()=>{
+      let srcs=aiSearch(v).slice(0,7).map(r=>({m:r.m,q:(r.q||"").slice(0,140),a:(r.a||"").slice(0,240)}));
+      let pl={t:"aisearch",q:v.slice(0,300),s:srcs}, s=JSON.stringify(pl);
+      while(bl(s)>3700&&srcs.length>1){srcs.pop();pl.s=srcs;s=JSON.stringify(pl)}
+      if(bl(s)>3700){srcs=srcs.map(x=>({m:x.m,q:x.q.slice(0,80),a:x.a.slice(0,120)}));pl.s=srcs;s=JSON.stringify(pl)}
+      try{ tg.sendData(s); toast("🤖 AI javob botga yuborildi — bir necha soniya kuting"); }
+      catch(e){ toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.") }
+    };
+    if(AIDONE)go(); else aiReady().then(go);
+  };
+})();
 
 /* ===== ⏰ VAQT MAVZUSI: 06:00–18:00 sariq, 18:00–06:00 ko'k ===== */
 function timeTheme(){
