@@ -239,6 +239,20 @@ background:var(--ink);color:var(--night);padding:11px 14px;border-radius:12px;fo
 .qi .qo button.qopt.wrong{border-color:#e05a5a;background:rgba(224,90,90,.14)}
 .qi .qo button.qopt:disabled{cursor:default;opacity:1}
 .att-sum{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:14px;text-align:center;margin-top:10px}
+.av-timer{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 12px;padding:10px 14px;border:1px solid var(--gold);border-radius:12px;background:rgba(217,174,86,.12);color:var(--gold);font-size:13.5px;font-weight:600;backdrop-filter:blur(6px)}
+.av-timer b{font:700 18px var(--serif);letter-spacing:.03em}
+.av-timer.warn{border-color:#E0586E;color:#E0586E;background:rgba(224,88,110,.12);animation:pop .4s ease}
+/* ▶️ Milliy sertifikat: taymer BOSHLASHdan oldin kiritiladigan start ekrani */
+.av-start{margin-top:16px;padding:26px 18px 22px;border:1px solid var(--gold);border-radius:20px;background:linear-gradient(165deg,rgba(217,174,86,.16),rgba(255,255,255,.03));text-align:center;animation:pop .35s ease}
+.av-start .ic{font-size:46px;line-height:1;filter:drop-shadow(0 3px 10px rgba(255,215,90,.35))}
+.av-start h3{margin:10px 0 4px;font:700 26px var(--serif);color:var(--gold);letter-spacing:.01em}
+.av-start .cap{color:var(--mute);font-size:13px}
+.av-start .cards{display:flex;gap:10px;margin:16px 0 4px}
+.av-start .cards .c{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px}
+.av-start .cards .c b{display:block;font:700 21px var(--serif);color:var(--gold)}
+.av-start .cards .c span{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.av-start .go{width:100%;margin-top:16px;padding:14px;font-size:17px;letter-spacing:.06em}
+.av-start .hint{margin-top:12px;font-size:12.5px;color:var(--mute);line-height:1.6}
 .att-sum b{display:block;font:700 30px var(--serif);color:var(--gold)}
 .att-sum span{color:var(--mute);font-size:13px}
 .ans-wrong,.ans-right{padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.45}
@@ -422,7 +436,7 @@ nav button{font-size:12px}
 </section>
 
 <section class="view" id="v-rating">
-  <h2 style="margin-top:22px">Reyting</h2><p class="sub">Har testning birinchi urinishi bo'yicha jami ball.</p>
+  <h2 style="margin-top:22px">Reyting</h2><p class="sub">Ball = testlar soni × o'rtacha foiz. Ko'p test yechganlar yuqori o'ringa chiqadi.</p>
   <div class="podium" id="podium"></div><div class="card" id="ranks"></div>
   
 </section>
@@ -437,8 +451,8 @@ nav button{font-size:12px}
 </section>
 
 <section class="view" id="v-att">
-  <h2 style="margin-top:22px">Attestatsiya</h2>
-  <p class="sub">Ikki tanlov: aralash attestatsiya yoki har bir sinf yuzasidan. Bo'lim o'qituvchilar uchun.</p>
+  <h2 style="margin-top:22px">📜 Milliy sertifikat yoki attestatsiya?</h2>
+  <p class="sub">Avval turini tanlang — tegishli variantlar ro'yxati ochiladi.</p>
   <div class="att-note">📋 Variantlarda savollar raqam bilan berilgan. ✓ belgisi bor variantlarda to'g'ri javobni tanlab <b>Tekshirish</b> tugmasini bosing — natija va xato savollar avtomatik ko'rsatiladi.</div>
   <div class="class-grid" id="att-grid"><div class="load">Variantlar yuklanmoqda...</div></div>
 </section>
@@ -446,6 +460,7 @@ nav button{font-size:12px}
 <section class="view" id="v-att-view">
   <button class="back-btn" data-back="att">&larr; Variantlarga qaytish</button>
   <h2 id="av-title">Variant</h2><p class="sub" id="av-sub"></p>
+  <div class="av-timer" id="av-timer" hidden><span>⏳ Ishlash vaqti</span><b id="av-time">90:00</b></div>
   <div id="av-list"></div>
 </section>
 
@@ -1044,7 +1059,7 @@ function showResults(){
     try{
       const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
       let items=wrongList.map(x=>{const q=all[x.idx];return {q:q?q.q:"",s:x.sel}});
-      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items,ai:1}};
+      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items,ph:(function(){try{return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.photo_url)||""}catch(e){return ""}})(),ai:1}};
       let s=JSON.stringify(payload);
       /* Telegram sendData limiti 4096 bayt — limitdan oshmaslik uchun qisqartiramiz */
       if(bl(s)>3800){
@@ -1285,11 +1300,17 @@ function attTitle(v){
   if(v.label)return (v.n!==""&&v.n!=null)?(v.label+" "+v.n):v.label;
   return (v.n!==""&&v.n!=null)?v.n+"-variant":"Variant";
 }
+const SERT_IDS=["sertifikat","aralash"];   /* Milliy sertifikat to'plami */
 /* 📜 SERTIFIKAT: aralashdagi 1, 2, 3-variantlarni alohida "Sertifikat" bo'limiga ajratadi */
 function sertSplit(){
   const A=window.ATT;
-  if(!A||!A.groups||A._sert)return;
+  if(!A||!A.groups)return;
   const ar=A.groups.find(g=>g.id==="aralash");
+  if(ar){ /* "Aralash attestatsiya" aslida MILLIY SERTIFIKAT testi */
+    ar.title="Milliy sertifikat testi";
+    ar.variants.forEach(v=>{if(v.label&&v.label.indexOf("Aralash")===0)v.label="Milliy sertifikat testi"});
+  }
+  if(A._sert)return;
   if(!ar||ar.variants.length<3)return;
   const first=ar.variants.slice(0,3);
   if(first.some((v,i)=>v.n!==i+1))return;              /* faqat 1,2,3 boshda turganda */
@@ -1298,24 +1319,46 @@ function sertSplit(){
     variants:first.map(v=>Object.assign({},v,{label:"Sertifikat"}))});
   A._sert=true;
 }
+/* 2 ta tanlov: 📜 Milliy sertifikat testi  /  📋 Attestatsiya */
+function attCats(){
+  const gs=(window.ATT&&window.ATT.groups)||[];
+  const inSert=g=>SERT_IDS.indexOf(g.id)>=0;
+  const mk=(id,icon,title,f)=>{const g=gs.filter(f);
+    return{id,icon,title,groups:g,
+      n:g.reduce((s,x)=>s+x.variants.length,0),
+      q:g.reduce((s,x)=>s+x.variants.reduce((t,v)=>t+v.questions.length,0),0)};};
+  return [mk("sert","📜","Milliy sertifikat testi",inSert),
+          mk("att","📋","Attestatsiya",g=>!inSert(g))];
+}
+let attCat=null;
 function openAtt(){
   $("att-grid").innerHTML='<div class="load">Bo\'limlar yuklanmoqda...</div>';
+  attCat=null;                                  /* kechikkan qayta chizishdan himoya */
   show("att");
   ensureData("attestatsiya.js",()=>!!(window.ATT&&window.ATT.groups&&window.ATT.groups.length))
     .then(()=>{
       sertSplit();
-      $("att-grid").innerHTML=window.ATT.groups.map(g=>{
-        const tot=g.variants.reduce((s,v)=>s+v.questions.length,0);
-        const keyed=g.variants.filter(v=>v.a).length;
-        const icon=(g.id==="aralash"||g.id==="k178")?"📋":(g.id==="sertifikat"?"📜":"📚");
-        return `<button class="class-btn" data-attg="${esc(g.id)}"><div><div class="num">${icon}</div><div class="title">${esc(g.title)}</div></div><small>${g.variants.length} variant · ${tot} savol${keyed?` · ${keyed} tekshiruvli`:""}</small></button>`}).join("");
+      if(attCat!==null)return;                  /* shu orada bo'lim ochildi — chizmaslik */
+      $("att-grid").innerHTML=attCats().map(c=>
+        `<button class="class-btn" data-attc="${c.id}"><div><div class="num">${c.icon}</div><div class="title">${esc(c.title)}</div></div><small>${c.n} variant · ${c.q} savol</small></button>`).join("");
     })
     .catch(()=>{$("att-grid").innerHTML='<p class="note">Variantlar fayli yuklanmadi. Internetni tekshiring va qayta kirib ko\'ring.</p>'});
+}
+function openAttCat(cid){
+  const c=attCats().find(x=>x.id===cid);
+  if(!c){openAtt();return}
+  attCat=cid;
+  $("att-grid").innerHTML=`<button class="back-btn" data-attc="" style="grid-column:1/-1;margin-bottom:8px">&larr; Tanlovga qaytish</button>`+c.groups.map(g=>{
+    const tot=g.variants.reduce((s,v)=>s+v.questions.length,0);
+    const keyed=g.variants.filter(v=>v.a).length;
+    const icon=SERT_IDS.indexOf(g.id)>=0?"📜":(g.id==="k178"?"📋":"📚");
+    return `<button class="class-btn" data-attg="${esc(g.id)}"><div><div class="num">${icon}</div><div class="title">${esc(g.title)}</div></div><small>${g.variants.length} variant · ${tot} savol${keyed?` · ${keyed} tekshiruvli`:""}</small></button>`}).join("");
+  window.scrollTo(0,0);
 }
 function openAttGroup(gid){
   const g=((window.ATT&&window.ATT.groups)||[]).find(x=>x.id===gid);
   if(!g){toast("Bo'lim topilmadi.");return}
-  $("att-grid").innerHTML=`<button class="back-btn" data-attg="" style="grid-column:1/-1;margin-bottom:8px">&larr; Tanlovga qaytish</button>`+g.variants.map(v=>{
+  $("att-grid").innerHTML=`<button class="back-btn" data-attc="${attCat||""}" style="grid-column:1/-1;margin-bottom:8px">&larr; Bo'limlarga qaytish</button>`+g.variants.map(v=>{
     const keyed=!!v.a&&v.a.length===v.questions.length;
     const full=v.questions.length>=45;
     return `<button class="class-btn" data-att="${esc(v.id!==undefined?v.id:v.n)}"><div><div class="num">${v.n||"★"}</div><div class="title">${esc(attTitle(v))}</div></div><small>${keyed?"✓ ":""}${v.questions.length} savol${keyed?" · tekshiruvli":(full?"":" · qisman")}</small></button>`}).join("");
@@ -1327,6 +1370,88 @@ function findAttVar(id){
   return null;
 }
 let avSel=null,avV=null,avDone=false;
+/* ⏳ Milliy sertifikat: har bir variantga 90 daqiqa ishlash vaqti */
+const SERT_TIME=90*60;                 /* 90 daqiqa */
+let avTID=null,avDL={};                /* variant id -> tugash vaqti (ms) */
+try{avDL=JSON.parse(localStorage.getItem("tarix_dl")||"{}")||{}}catch(e){avDL={}}
+function avSaveDL(){try{localStorage.setItem("tarix_dl",JSON.stringify(avDL))}catch(e){}}
+function avVid(){const v=avV;return String(v?(v.id!==undefined?v.id:v.n):"")}
+function avIsSert(){
+  const v=avV;if(!v)return false;
+  const gs=(window.ATT&&window.ATT.groups)||[];
+  return gs.some(g=>SERT_IDS.indexOf(g.id)>=0&&(g.variants||[]).indexOf(v)>=0);
+}
+function avStopTimer(){if(avTID){clearInterval(avTID);avTID=null}}
+function avHideStart(){const s=$("av-start");if(s)s.remove()}
+/* ▶️ Start ekrani: savollar SHU YERDAN emas, "Boshlash" bosilgandan keyin boshlanadi */
+function avShowStart(){
+  avStopTimer();
+  const box=$("av-timer");if(box)box.hidden=true;
+  avHideStart();
+  const v=avV;if(!v)return;
+  const n=v.questions.length;
+  const boxL=$("av-list");if(!boxL)return;
+  boxL.innerHTML="";                     /* savollar Start bosilmaguncha ko'rinmaydi */
+  const el=document.createElement("div");
+  el.className="av-start";el.id="av-start";
+  el.innerHTML=`<div class="ic">⏱️</div>
+    <h3>Tayyorlang</h3>
+    <p class="cap">Savollar ishga tushgandan keyin ochiladi</p>
+    <div class="cards">
+      <div class="c"><b>${n}</b><span>savol</span></div>
+      <div class="c"><b>90</b><span>daqiqa</span></div>
+      <div class="c"><b>▶</b><span>bosib boshlang</span></div>
+    </div>
+    <button type="button" class="go" id="av-go">▶ Boshlash</button>
+    <p class="hint">90 daqiqa taymer faqat <b>Boshlash</b> tugmasini bosganingizdan keyin ishlaydi.<br>Vaqt tugaganda natija avtomatik hisoblanadi.</p>`;
+  boxL.appendChild(el);
+}
+function avBegin(){
+  haptic("tap");
+  const v=avV;if(!v)return;
+  const id=avVid();
+  avDL[id]=Date.now()+SERT_TIME*1000;   /* Start bosildi — 90 daqiqa o'shandan boshlanadi */
+  avSaveDL();
+  avHideStart();
+  const keyed=!!v.a&&v.a.length===v.questions.length;
+  renderAttView(keyed);
+  avRenderTimer();
+  window.scrollTo(0,0);
+}
+function avRenderTimer(){
+  const box=$("av-timer");if(!box)return;
+  if(!avIsSert()){box.hidden=true;avStopTimer();avHideStart();return}
+  if(avDone){box.hidden=true;avStopTimer();avHideStart();return}   /* natija ko'rsatilgan */
+  const id=avVid();
+  if(!avDL[id]){avShowStart();return}                              /* Start bosilmagan */
+  avHideStart();
+  box.hidden=false;
+  avTick();                                  /* muddat o'tgan bo'lsa shu yerda hisoblanadi */
+  if(!avDone&&avDL[avVid()]&&!avTID)avTID=setInterval(avTick,1000);
+}
+function avTick(){
+  if(!avV||avDone)return;                   /* natija ko'rsatilgan — taymer ishlamaydi */
+  const dl=avDL[avVid()]||0;
+  const left=Math.max(0,Math.floor((dl-Date.now())/1000));
+  const el=$("av-time"),box=$("av-timer");
+  if(el)el.textContent=Math.floor(left/60)+":"+(left%60<10?"0":"")+(left%60);
+  if(box)box.classList.toggle("warn",left<=300);   /* oxirgi 5 daqiqa — qizil */
+  if(left<=0&&dl)avTimeUp();
+}
+function avTimeUp(){
+  avStopTimer();
+  const v=avV;if(!v)return;
+  const keyed=!!v.a&&v.a.length===v.questions.length;
+  haptic("err");
+  if(keyed){
+    toast("⏳ Vaqt tugadi! Natija hisoblandi.");
+    attCheck(true);                                /* javoblanmaganlar ham hisoblanadi */
+  }else{
+    toast("⏳ Vaqt tugadi! Javob berish to'xtatildi.");
+    avDone=true;renderAttView(false);
+  }
+  const b=$("av-timer");if(b)b.hidden=true;
+}
 document.addEventListener("input",e=>{const b=e.target.closest&&e.target.closest(".blank");if(b&&b.dataset.bk)avTxt[b.dataset.bk]=b.value});
 function openVariant(id){
   const v=findAttVar(id);
@@ -1340,6 +1465,7 @@ function openVariant(id){
     : (openN?`${v.questions.length} savol · Milliy sertifikat namunasi · ${v.questions.length-openN} ta test savoli belgilanadi, ${openN} ta ochiq (yozma)`:`${v.questions.length} savol · Milliy sertifikat namunasi`+(v.questions.length>=45?"":" · qisman yuklangan"));
   renderAttView(keyed);
   show("att-view");
+  avRenderTimer();                    /* Milliy sertifikat — 90 daqiqa taymer boshlanadi */
   window.scrollTo(0,0);
 }
 let avTxt={};
@@ -1396,16 +1522,19 @@ function renderAttView(keyed){
     <button class="go" id="av-check" style="margin-top:14px">${avDone?"Qayta yechish":"Tekshirish"}</button>`:"")
     ||'<p class="note">Savollar topilmadi.</p>';
 }
-function attCheck(){
+function attCheck(force){
   const v=avV;
   if(avDone){
     avSel=v.questions.map(()=>-1);avDone=false;
     const pre=v.id+"|";Object.keys(avTxt).forEach(k=>{if(k.indexOf(pre)===0)delete avTxt[k]});
-    renderAttView(true);window.scrollTo(0,0);return}
+    delete avDL[avVid()];avSaveDL();    /* qayta yechish — 90 daqiqa qaytadan boshlanadi */
+    renderAttView(true);avRenderTimer();window.scrollTo(0,0);return}
   const keyed=!!v.a&&v.a.length===v.questions.length;
   const un=avSel.reduce((s,x,i)=>s+((v.questions[i].o&&v.questions[i].o.length&&x===-1)?1:0),0);
-  if(un){toast(un+" savol javoblanmagan. Avval barcha savollarga javob bering.");return}
+  if(un&&!force){toast(un+" savol javoblanmagan. Avval barcha savollarga javob bering.");return}
   avDone=true;
+  avStopTimer();                      /* tekshirildi — taymer to'xtaydi */
+  {const tb=$("av-timer");if(tb)tb.hidden=true}
   let ok=0;
   v.questions.forEach((q,i)=>{
     if(q.o&&q.o.length){if(keyed&&avSel[i]===v.a[i])ok++}
@@ -1428,12 +1557,14 @@ const cb=e.target.closest("[data-cls]");if(cb){openClass(cb.dataset.cls);return}
 const sb=e.target.closest("[data-step]");if(sb){stepGo(+sb.dataset.step);return}
 const tb=e.target.closest("[data-topic]");if(tb){openTopic(+tb.dataset.topic);return}
 const av=e.target.closest("[data-att]");if(av){openVariant(av.dataset.att);return}
+const ac=e.target.closest("[data-attc]");if(ac){ac.dataset.attc?openAttCat(ac.dataset.attc):openAtt();return}
 const ag=e.target.closest("[data-attg]");if(ag){ag.dataset.attg?openAttGroup(ag.dataset.attg):openAtt();return}
 const qo=e.target.closest("[data-qi]");if(qo){
   if(avDone||!avV)return;
   avSel[+qo.dataset.qi]=+qo.dataset.oi;haptic("tap");
   qo.parentElement.querySelectorAll(".qopt").forEach(b=>b.classList.toggle("sel",b===qo));
   return}
+const go=e.target.closest("#av-go");if(go){avBegin();return}
 const ck=e.target.closest("#av-check");if(ck){attCheck();return}
 const mv=e.target.closest("[data-mv]");if(mv){const i=+mv.dataset.mv;haptic("tap");const C=CLASSES[curCls];startTest(i<0?(C.subj?curCls+"mA":C.era):curCls+"m"+i);return}
 const qh=e.target.closest(".qa-header");if(qh){qh.parentElement.classList.toggle("open");return}
@@ -1983,7 +2114,7 @@ setInterval(nextSky,9000);
 function bootApp(){renderDaily();store.get(v=>{try{if(v)Object.assign(P,JSON.parse(v))}catch(e){}P.prog=P.prog||{};refresh();renderDaily()})}
 if(!LOCKED){bootApp()}else{UNLOCK_CB=bootApp}   /* token asinxron tekshirilsa — keyin ishga tushadi */
 </script>
-<script src="sync.js?v=5"></script>
+<script src="sync.js?v=10"></script>
 </body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <style>#snow{position:fixed;inset:0;z-index:200;pointer-events:none}</style>
