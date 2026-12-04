@@ -277,6 +277,9 @@
     }).sort(function (a, b) {
       return b.ball - a.ball || b.avg_pct - a.avg_pct || b.tests - a.tests;
     });
+    /* Avval darhol chizamiz (fotolar kelsa avatar, kelmasa harflar),
+       so'ng fotolar yuklansini — 12s kutib o'tirib bo'lmaydi. */
+    paint();
     loadFotos(paint);
     function paint() {
     var el = document.getElementById("ranks");

@@ -1122,6 +1122,7 @@ let curCls=null,curTopics=[];
 const prog=c=>(P.prog[c]=P.prog[c]||{g:0,qa:[]});
 const SUBV={"class":"tests",guide:"tests","qa-topics":"tests","qa-list":"tests","mavzu":"tests","att":"att","att-view":"att"};
 function show(id){if(id!=="game"&&typeof gStop==="function")gStop();document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));$("v-"+id).classList.add("on");
+  if(id==="rating"&&typeof drawRating==="function")drawRating();   /* reyting har ochilganda serverdan yangilansin */
   const nv=SUBV[id]||id;document.querySelectorAll("nav button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.go===nv));window.scrollTo(0,0)}
 function qaTopics(c){const C=CLASSES[c];
   if(C.subj){const T=(window.QA711&&window.QA711[c])||[];
