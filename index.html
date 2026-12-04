@@ -2004,19 +2004,26 @@ function sbRpc(fn,body){
     return j;
   }));
 }
-/* ai_wait p_ms gacha kutadi, hali tayyor bo'lmasa {pending:true} qaytaradi —
-   shu sababli uzun so'rov ham PostgREST timeout'iga tushmaydi. */
+/* Supabase PostgREST: overhead ~1.5s + statement_timeout ~3s → kutish 1500ms.
+   57014 (timeout) kelsa JAVOB emas, "hali ketyapti" deb shu rid ni qayta so'raymiz. */
 function gemWait(rid,n){
-  return sbRpc("ai_wait",{p_rid:rid,p_ms:6000}).then(j=>{
-    if(j&&j.pending){
-      if(n>=10)throw new Error("AI javob vaqti tugadi");
-      return gemWait(rid,n+1);
-    }
-    if(!j||j.error)throw new Error((j&&j.error)||"AI javob bermadi");
-    const t=(j.text||"").trim();
-    if(!t)throw new Error("bo'sh javob");
-    return t;
-  });
+  n=n||0;
+  return sbRpc("ai_wait",{p_rid:rid,p_ms:1500})
+    .catch(e=>{
+      if(n<25 && /57014|statement timeout/i.test(String((e&&e.message)||e)))return null;
+      throw e;
+    })
+    .then(j=>{
+      if(j===null)return gemWait(rid,n+1);              /* timeout — qayta so'raymiz */
+      if(j&&j.pending){
+        if(n>=25)throw new Error("AI javob vaqti tugadi");
+        return gemWait(rid,n+1);
+      }
+      if(!j||j.error)throw new Error((j&&j.error)||"AI javob bermadi");
+      const t=(j.text||"").trim();
+      if(!t)throw new Error("bo'sh javob");
+      return t;
+    });
 }
 function gemAsk(sys,user,maxTok){
   const body={system_instruction:{parts:[{text:sys}]},
