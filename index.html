@@ -218,6 +218,14 @@ background:var(--ink);color:var(--night);padding:11px 14px;border-radius:12px;fo
 .ai-res .row-card{display:block}
 .ai-res .row-card b{display:block;font-size:14.5px;line-height:1.4}
 .ai-load{margin-top:8px;color:var(--mute);font-size:13.5px}
+/* 🤖 AI javob — mini app ICHIDA ochiladigan oyna (botga yuborilmaydi) */
+.ai-modal{position:fixed;inset:0;z-index:300;background:rgba(4,8,20,.74);backdrop-filter:blur(5px);display:flex;align-items:flex-end;justify-content:center;animation:pop .2s ease}
+.ai-modal[hidden]{display:none}
+.ai-sheet{width:min(560px,100%);max-height:84vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:14px 16px 26px;animation:pop .28s ease}
+.ai-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;background:var(--card);padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px;z-index:1}
+.ai-sheet-h b{font-size:15.5px}
+.ai-sheet-h button{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:15px;cursor:pointer}
+.aim-body{font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
 .att-note{margin-top:14px;padding:12px 14px;border:1px dashed var(--gold);border-radius:14px;color:var(--gold);font-size:13.5px;line-height:1.55}
 .qi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
 .qi .n{color:var(--gold);font:700 13px var(--serif)}
@@ -398,7 +406,7 @@ nav button{font-size:12px}
   </button>
   <div class="card" style="margin-top:12px">
     <h3 style="font-size:17px">🔍 AI qidiruv</h3>
-    <p class="sub">Savolingizni yozing — sayt manbalaridan javob topamiz.</p>
+    <p class="sub">Savolingizni yozing — sayt manbalari va AI'dan javob topamiz.</p>
     <input id="ai-q" class="search" style="margin-top:8px" placeholder="Masalan: Amir Temur qachon tug'ilgan?" autocomplete="off">
     <div id="ai-res" class="ai-res"></div>
     <button id="ai-ask" class="ai-ask">🤖 AI javob olish</button>
@@ -549,6 +557,12 @@ nav button{font-size:12px}
 </main>
 
 <div id="toast" role="status"></div>
+<div id="ai-modal" class="ai-modal" hidden>
+  <div class="ai-sheet">
+    <div class="ai-sheet-h"><b id="aim-title">🤖 AI</b><button id="aim-close" type="button" aria-label="Yopish">✕</button></div>
+    <div id="aim-body" class="aim-body"></div>
+  </div>
+</div>
 <nav><div>
 <button data-go="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Bosh</button>
 <button data-go="tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Testlar</button>
@@ -1043,7 +1057,7 @@ function showResults(){
       <div style="display:grid;gap:10px;margin-top:20px">
         ${wrongList.length ? `<button id="r-wrong" class="go" style="text-align:center">Faqat xatolarni qayta ishlash (${wrongList.length})</button>` : ""}
         <button id="r-again" class="go" style="text-align:center">Testni qaytadan boshlash</button>
-        ${(tg&&tg.sendData)?`<button id="r-ai" style="padding:12px;background:rgba(47,208,160,.15);border:1px solid #2FD0A0;border-radius:10px;text-align:center;color:#2FD0A0">🧠 AI tahlil olish</button>`:""}
+        <button id="r-ai" style="padding:12px;background:rgba(47,208,160,.15);border:1px solid #2FD0A0;border-radius:10px;text-align:center;color:#2FD0A0">🧠 AI tahlil olish</button>
         <button id="r-close" style="padding:12px;background:rgba(255,255,255,.1);border-radius:10px;text-align:center">Yopish</button>
       </div>
     </div>`;
@@ -1053,29 +1067,26 @@ function showResults(){
   const rw=modal.querySelector("#r-wrong"); if(rw) rw.onclick=()=>startTest(activeEra, wl);
   modal.querySelector("#r-again").onclick=()=>startTest(activeEra);
   modal.querySelector("#r-close").onclick=()=>modal.remove();
-  /* AI tahlil: natija botga yuboriladi, bot tahlil qaytaradi */
+  /* AI tahlil — mini app ICHIDA ochiladi (botga yuborilmaydi) */
   const rai=modal.querySelector("#r-ai");
   if(rai) rai.onclick=()=>{
-    try{
-      const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
-      let items=wrongList.map(x=>{const q=all[x.idx];return {q:q?q.q:"",s:x.sel}});
-      let payload={t:"testnatija",d:{era:String(activeEra),cls:(curCls!=null?String(curCls):""),mv:mvTitleOf(activeEra),sc:score,tot:total,w:items,ph:(function(){try{return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.photo_url)||""}catch(e){return ""}})(),ai:1}};
-      let s=JSON.stringify(payload);
-      /* Telegram sendData limiti 4096 bayt — limitdan oshmaslik uchun qisqartiramiz */
-      if(bl(s)>3800){
-        items=items.map(x=>({q:x.q.slice(0,180),s:x.s}));
-        payload.d.w=items; s=JSON.stringify(payload);
-      }
-      while(bl(s)>3800&&items.length>3){
-        items=items.slice(0,Math.max(3,Math.floor(items.length*0.6)));
-        payload.d.w=items; s=JSON.stringify(payload);
-      }
-      if(bl(s)>3800){
-        items=items.map(x=>({q:x.q.slice(0,60),s:x.s}));
-        payload.d.w=items; s=JSON.stringify(payload);
-      }
-      tg.sendData(s);
-    }catch(e){toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.")}
+    haptic("tap");
+    const wrongs=wrongList.slice(0,12).map(x=>{
+      const q=all[x.idx];
+      if(!q)return "";
+      const right=(q.o&&q.o[q.a]!=null)?q.o[q.a]:"?";
+      return "- "+q.q+" → to'g'ri javob: "+right;
+    }).filter(Boolean).join("\n");
+    const avg=P.tries?Math.round(P.sumPct/P.tries):pct;
+    aiOpen("🧠 AI tahlil — shaxsiy tahlilingiz");
+    gemAsk(TAHLIL_SYS,
+      "O'quvchi natijalari:\n"+
+      "- Joriy test: "+mvTitleOf(activeEra)+"\n"+
+      "- Natija: "+score+"/"+total+" ("+pct+"%)\n"+
+      "- Umumiy testlar: "+P.tries+" ta · o'rtacha: "+avg+"% · jami ball: "+P.pts+"\n"+
+      (wrongs?"- Xato savollar:\n"+wrongs+"\n":"")+
+      "\nJoriy test va umumiy natijalar asosida tahlil bering: qaysi mavzu zaif, nima qilish kerak, aniq reja bersin.",800)
+     .then(aiFill).catch(aiErr);
   };
 }
 
@@ -1955,24 +1966,67 @@ $("pl-list").addEventListener("click",e=>{const b=e.target.closest("[data-pl]");
 $("pl-quiz").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)plPick(+b.dataset.i,+b.dataset.j)});
 renderPlaces();
 
+/* ===== 🤖 AI — mini app ICHIDA Gemini (natija botga yuborilmaydi) ===== */
+const GEM_KEY="AQ.Ab8RN6IHjTTDvMK9njnGEyG3jG3yUnRHbDlNamPZUhSkTu5IjQ";
+const GEM_MODELS=["gemini-flash-lite-latest","gemini-3.8-flash","gemini-flash-latest"];
+function gemAsk(sys,user,maxTok){
+  const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},
+    contents:[{parts:[{text:user}]}],
+    generationConfig:{maxOutputTokens:maxTok||700,temperature:0.7}});
+  const one=i=>fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEM_MODELS[i]+":generateContent?key="+GEM_KEY,
+      {method:"POST",headers:{"Content-Type":"application/json"},body:body})
+    .then(r=>r.json().then(j=>{
+      if(!r.ok)throw new Error((j&&j.error&&j.error.message)||("HTTP "+r.status));
+      const c=(j.candidates||[])[0]||{};
+      const t=((c.content&&c.content.parts)||[]).map(p=>p.text||"").join("").trim();
+      if(!t)throw new Error("bo'sh javob");
+      return t;
+    }))
+    .catch(e=>{ if(i+1<GEM_MODELS.length)return one(i+1); throw e; });
+  return one(0);
+}
+const TAHLIL_SYS="Siz — Tarix akademiyasi AI o'qituvchisisiz. O'quvchi natijalari asosida shaxsiy tahlil berasiz. Javob o'zbek tilida va o'quvchiga tushunarli bo'lsin: daraja baho, kuchli va zaif tomonlar, aniq amaliy reja (3 ta qisqa band). Javob 10 gapdan oshmasin. Faqat oddiy matn bering — HTML va markdown belgilar ishlatmang.";
+function aiOpen(title){
+  $("aim-title").textContent=title||"🤖 AI";
+  $("aim-body").innerHTML='<div class="ai-load">⏳ AI javob yozilmoqda…</div>';
+  $("ai-modal").hidden=false;
+  document.body.style.overflow="hidden";
+}
+function aiFill(txt){
+  $("aim-body").textContent=(txt&&String(txt).trim())||"AI javob bermadi. Qayta urinib ko'ring.";
+}
+function aiErr(e){
+  $("aim-body").textContent="⚠️ AI hozir javob bera olmayapti (internet yoki yuklama). Birozdan keyin qayta urinib ko'ring."
+    +(e&&e.message?"\n\n"+e.message:"");
+}
+function aiClose(){$("ai-modal").hidden=true;document.body.style.overflow=""}
+$("aim-close").onclick=aiClose;
+$("ai-modal").addEventListener("click",e=>{if(e.target===$("ai-modal"))aiClose()});
+
 /* ===== 🤖 AI TAHLIL KARTASI (bosh sahifa) ===== */
 (function(){
   const btn=$("ai-tahlil"); if(!btn)return;
   btn.onclick=()=>{
     haptic("tap");
-    if(tg&&tg.sendData){
-      try{ tg.sendData(JSON.stringify({t:"aitahlil"})); toast("AI tahlil botga yuborildi — javob kuting ✅"); }
-      catch(e){ toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.") }
-    }else{
-      /* Brauzerda (Telegram'siz): lokal statistika ko'rsatiladi */
-      if(!P.tries){ toast("Hozircha test yechmadingiz — birinchi testni yeching."); return }
-      const avg=Math.round(P.sumPct/P.tries);
-      toast("📊 Testlar: "+P.tries+" · O'rtacha: "+avg+"% · Streak: "+P.streak+" kun");
-    }
+    if(!P.tries){ toast("Hozircha test yechmadingiz — birinchi testni yeching."); return }
+    const avg=Math.round(P.sumPct/P.tries);
+    const bs=Object.values(P.best);
+    const best=bs.length?Math.max.apply(null,bs.map(b=>Math.round(b[0]/b[1]*100))):avg;
+    aiOpen("🧠 AI Tahlil — shaxsiy tahlilingiz");
+    gemAsk(TAHLIL_SYS,
+      "O'quvchi natijalari (saytdan):\n"+
+      "- Testlar soni: "+P.tries+"\n"+
+      "- O'rtacha foiz: "+avg+"%\n"+
+      "- Eng yuqori natija: "+best+"%\n"+
+      "- Jami ball: "+P.pts+"\n"+
+      "- Unvon: "+curTitle()+"\n"+
+      "- Kunlik seriya (streak): "+P.streak+" kun\n\n"+
+      "Shu ma'lumotlar asosida shaxsiy tahlil va aniq reja bering.",700)
+     .then(aiFill).catch(aiErr);
   };
 })();
 
-/* ===== 🔍 AI QIDIRUV: sayt manbalaridan instant qidiruv + bot orqali AI javob ===== */
+/* ===== 🔍 AI QIDIRUV: sayt manbalaridan instant qidiruv + mini app ichida AI javob ===== */
 const AIFILES=[
   ["savoljavob.js",    ()=>!!(window.QA6&&window.QA6.length)],
   ["savoljavob711.js", ()=>!!(window.QA711&&Object.keys(window.QA711).length)],
@@ -2059,17 +2113,24 @@ function aiGo(){
     haptic("tap");
     const v=q.value.trim();
     if(v.length<2){toast("Avval savolingizni yozing.");return}
-    if(!(tg&&tg.sendData)){toast("AI javob faqat Telegram ilovasida ishlaydi.");return}
-    const bl=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
-    const go=()=>{
-      let srcs=aiSearch(v).slice(0,7).map(r=>({m:r.m,q:(r.q||"").slice(0,140),a:(r.a||"").slice(0,240)}));
-      let pl={t:"aisearch",q:v.slice(0,300),s:srcs}, s=JSON.stringify(pl);
-      while(bl(s)>3700&&srcs.length>1){srcs.pop();pl.s=srcs;s=JSON.stringify(pl)}
-      if(bl(s)>3700){srcs=srcs.map(x=>({m:x.m,q:x.q.slice(0,80),a:x.a.slice(0,120)}));pl.s=srcs;s=JSON.stringify(pl)}
-      try{ tg.sendData(s); toast("🤖 AI javob botga yuborildi — bir necha soniya kuting"); }
-      catch(e){ toast("Yuborib bo'lmadi. Ilovani bot tugmasi orqali ochib ko'ring.") }
+    const box=$("ai-res");
+    const go2=()=>{
+      const loc=aiSearch(v);
+      box.innerHTML='<div class="ai-load">🤖 AI javob yozilmoqda…</div>';
+      const ctx=loc.slice(0,7).map(r=>"["+r.m+"] "+(r.q||r.t||"")+" — "+(r.a||"")).join("\n");
+      const sys="Siz — Tarix akademiyasining qidiruv AI'siz. Foydalanuvchi savoliga berilgan sayt manbalari VA o'z bilimingiz asosida to'liq va aniq javob berasiz — savol tarixga, madaniyatga yoki umumiy bilimga aloqador bo'lsin, JAVOB TOPING. Javob o'zbek tilida, qisqa va tushunarli (2-6 gap) bo'lsin. Manbalarda javob bo'lsa, undan foydalaning va oxirida alohida qatorda '📎 Manba: ...' deb yozing. Manbalarda yo'q bo'lsa, o'z bilimingiz bilan javob bering.";
+      const user=(ctx?"Sayt manbalari:\n"+ctx+"\n\n":"")+"Savol: "+v;
+      gemAsk(sys,user,700)
+        .then(ans=>{
+          const html='<div class="row-card" style="display:block;border-color:rgba(47,208,160,.5)"><b>🤖 AI javobi</b><p class="sub" style="margin-top:6px;white-space:pre-wrap">'+esc(ans)+'</p></div>';
+          const local=loc.length?loc.slice(0,7).map(r=>`<div class="row-card" style="display:block"><b>${esc(r.q||r.t||"Savol")}</b>${r.snip?`<p class="sub" style="margin-top:4px">${esc(r.snip)}</p>`:""}<span class="src">📎 ${esc(r.m)}</span></div>`).join(""):"";
+          box.innerHTML=html+local;
+          if(box.scrollIntoView)try{box.scrollIntoView({behavior:"smooth",block:"nearest"})}catch(e){}
+        })
+        .catch(()=>{ aiRender(loc); toast(loc.length?"AI javob bera olmayapti — sayt natijalari ko'rsatildi":"AI javob bera olmayapti. Birozdan keyin qayta urinib ko'ring.") });
     };
-    if(AIDONE)go(); else aiReady().then(go);
+    if(AIDONE)go2();
+    else{ box.innerHTML='<div class="ai-load">⏳ Manbalar yuklanmoqda…</div>'; aiReady().then(go2) }
   };
 })();
 
