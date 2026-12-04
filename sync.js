@@ -95,6 +95,7 @@
     window.showResults = function () {
       _sr.apply(this, arguments);
       try {
+        if (window.PRACTICE) return;                /* 📕 jurnal mashqi — reyting/Supabasega yozilmaydi */
         var all = window.SAVOLLAR[activeEra];
         if (activeIdx.length !== all.length) return;            /* faqat to'liq test */
         var cls = (curCls != null) ? curCls : String(activeEra).replace(/m.*$/, "");

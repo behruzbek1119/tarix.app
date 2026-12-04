@@ -2058,7 +2058,8 @@ $("ai-modal").addEventListener("click",e=>{if(e.target===$("ai-modal"))aiClose()
    To'g'ri javob bersangiz — savol jurnaldan o'chiriladi.
    Jurnalda mashq qilish: savollar virtual bo'limda ochiladi, ball yozilmaydi. */
 const WRKEY="tarix_wr1";
-let WR={e:{},n:{}}, WRMAP={}, WRNAME={}, PRACTICE=false;
+let WR={e:{},n:{}}, WRMAP={}, WRNAME={};
+var PRACTICE=false;   /* 📕 jurnal mashqi rejimi — window.PRACTICE sifatida sync.js ham ko'radi */
 function wrGet(k,cb){
   try{
     const c=cloud();
@@ -2406,7 +2407,7 @@ setInterval(nextSky,9000);
 function bootApp(){renderDaily();store.get(v=>{try{if(v)Object.assign(P,JSON.parse(v))}catch(e){}P.prog=P.prog||{};refresh();renderDaily()})}
 if(!LOCKED){bootApp()}else{UNLOCK_CB=bootApp}   /* token asinxron tekshirilsa — keyin ishga tushadi */
 </script>
-<script src="sync.js?v=10"></script>
+<script src="sync.js?v=11"></script>
 </body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <style>#snow{position:fixed;inset:0;z-index:200;pointer-events:none}</style>
