@@ -404,6 +404,11 @@ nav button{font-size:12px}
     <span><b>AI Tahlil</b><span class="s">Bepul shaxsiy tahlil</span></span>
     <span class="ch">&rsaquo;</span>
   </button>
+  <button class="ai-card" id="wr-card" style="border-color:rgba(224,88,110,.45)">
+    <span class="ai-ic" style="background:linear-gradient(135deg,rgba(224,88,110,.32),rgba(217,174,86,.3));border-color:rgba(224,88,110,.5)">📕</span>
+    <span><b>Xatolar jurnali</b><span class="s" id="wr-cap">Xato qilingan savollar shu yerda yig'iladi</span></span>
+    <span class="ch">&rsaquo;</span>
+  </button>
   <div class="card" style="margin-top:12px">
     <h3 style="font-size:17px">🔍 AI qidiruv</h3>
     <p class="sub">Savolingizni yozing — sayt manbalari va AI'dan javob topamiz.</p>
@@ -691,6 +696,7 @@ if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#0A1230");tg.setBackgroundC
 function mvTitleOf(era){
   try{
     const s=String(era);
+    if(WRNAME&&WRNAME[s])return WRNAME[s];          /* 📕 jurnal mashqi (virtual bo'lim) */
     const m=/^(\d+[ju])m(\d+)$/.exec(s);
     if(m&&window.MAVZU711&&MAVZU711[m[1]]&&MAVZU711[m[1]].groups&&MAVZU711[m[1]].groups[+m[2]])return MAVZU711[m[1]].groups[+m[2]].title;
     const m6=/^6m(\d+)$/.exec(s);
@@ -915,6 +921,7 @@ let TID=null, timeLeft=QTIME;
 function stopTimer(){if(TID){clearInterval(TID);TID=null}}
 
 function startTest(eraKey, onlyIdx){
+  if(PRACTICE&&String(eraKey)!==String(PRACTICE))PRACTICE=false;   /* 📕 jurnal mashqi rejimi */
   if(!window.SAVOLLAR || !window.SAVOLLAR[eraKey] || window.SAVOLLAR[eraKey].length===0){
     toast("Bu bo'lim uchun hali savollar kiritilmagan.");
     return;
@@ -976,16 +983,19 @@ function showQuestionModal(){
     const btns=modal.querySelectorAll(".opt-btn");
     btns.forEach(b=>b.disabled=true);
     const elapsed=QTIME-timeLeft;
+    const _src=wrSrcOf(activeEra,activeIdx[currentQIndex]);   /* 📕 jurnal uchun manba bo'lim/savol */
     if(!timeout && i===qData.a){
       btns[i].style.background="#14654F";
       btns[i].style.borderColor="#2FD0A0";
       score++;
-      if(elapsed<=FASTS){fastCount++;haptic("ok");toast("To'g'ri! ⚡ tez javob");}
-      else{haptic("ok");toast("To'g'ri javob!");}
+      const _gone=wrDel(_src.e,_src.i);
+      if(elapsed<=FASTS){fastCount++;haptic("ok");toast(_gone?"To'g'ri! ⚡ Jurnaldan o'chirildi":"To'g'ri! ⚡ tez javob");}
+      else{haptic("ok");toast(_gone?"To'g'ri! ✅ Jurnaldan o'chirildi":"To'g'ri javob!");}
     }else{
       if(!timeout && i>=0 && btns[i]){btns[i].style.background="#6C2430";btns[i].style.borderColor="#E0586E"}
       if(btns[qData.a]){btns[qData.a].style.background="#14654F";btns[qData.a].style.borderColor="#2FD0A0"}
       wrongList.push({idx:activeIdx[currentQIndex], sel: timeout ? -1 : qData.map[i]});
+      wrAdd(_src.e,_src.i);                                   /* 📕 xato savol jurnalga qo'shiladi */
       haptic("err");
       toast(timeout ? "Vaqt tugadi!" : "Noto'g'ri!");
     }
@@ -1018,13 +1028,14 @@ function showResults(){
   const all=window.SAVOLLAR[activeEra];
   const izoh=(window.IZOH&&window.IZOH[activeEra])||[];
   const full=activeIdx.length===all.length;let gained=0;
-  if(full){
+  const scored=full&&!PRACTICE;              /* 📕 jurnal mashqi — ball va statistikaga yozilmaydi */
+  if(scored){
     gained=record(activeEra,score,total,activeUnit);
     if(fastCount>0){P.pts+=fastCount;gained+=fastCount;save();refresh()}
     const m=curCls!=null?RegExp("^"+curCls+"m(\\d+)$").exec(String(activeEra)):null;      /* mavzu testi yakunlandi */
     if(m){const p=prog(curCls);p.mt=p.mt||[];const i=+m[1];if(!p.mt.includes(i))p.mt.push(i);save();refresh()}
   }
-  const gainedHtml=full?((gained?`<p style="margin-top:8px;color:var(--gold)">+${gained} ball (birinchi urinish)</p>`:`<p class="sub" style="margin-top:8px">Bu test avval ishlangan. Ball faqat birinchi urinish uchun beriladi.</p>`)+(fastCount?`<p class="sub" style="margin-top:4px;color:var(--tile)">⚡ ${fastCount} ta tez javob uchun bonus</p>`:"")):"";
+  const gainedHtml=scored?((gained?`<p style="margin-top:8px;color:var(--gold)">+${gained} ball (birinchi urinish)</p>`:`<p class="sub" style="margin-top:8px">Bu test avval ishlangan. Ball faqat birinchi urinish uchun beriladi.</p>`)+(fastCount?`<p class="sub" style="margin-top:4px;color:var(--tile)">⚡ ${fastCount} ta tez javob uchun bonus</p>`:"")):(PRACTICE?`<p class="sub" style="margin-top:8px">📕 Jurnal mashqi — ball hisoblanmadi.</p>`:"");
   const emoji = pct>=80 ? "🏆" : pct>=50 ? "👍" : "📚";
   const msg = pct>=80 ? "Ajoyib natija!" : pct>=50 ? "Yomon emas, lekin yana mashq qiling." : "Kitobni yana bir bor o'qib chiqing.";
 
@@ -1551,6 +1562,16 @@ function attCheck(force){
     if(q.o&&q.o.length){if(keyed&&avSel[i]===v.a[i])ok++}
     else if(keyed&&openRight(i))ok++
   });
+  if(keyed){   /* 📕 variant xatolarini jurnalga yozish (to'g'ri javoblar o'chiriladi) */
+    try{
+      const vid=String(v.id!==undefined?v.id:v.n);
+      const nm=(typeof attTitle==="function")?attTitle(v):"";
+      v.questions.forEach((q,i)=>{
+        if(!(q.o&&q.o.length))return;
+        if(avSel[i]===v.a[i])wrDel(vid,i); else wrAdd(vid,i,nm);
+      });
+    }catch(e){}
+  }
   const pct=Math.round(ok/v.questions.length*100);
   haptic(ok===v.questions.length?"ok":pct>=70?"done":"err");
   renderAttView(true);
@@ -1988,12 +2009,18 @@ function gemAsk(sys,user,maxTok){
 const TAHLIL_SYS="Siz — Tarix akademiyasi AI o'qituvchisisiz. O'quvchi natijalari asosida shaxsiy tahlil berasiz. Javob o'zbek tilida va o'quvchiga tushunarli bo'lsin: daraja baho, kuchli va zaif tomonlar, aniq amaliy reja (3 ta qisqa band). Javob 10 gapdan oshmasin. Faqat oddiy matn bering — HTML va markdown belgilar ishlatmang.";
 function aiOpen(title){
   $("aim-title").textContent=title||"🤖 AI";
+  $("aim-body").style.whiteSpace="normal";
   $("aim-body").innerHTML='<div class="ai-load">⏳ AI javob yozilmoqda…</div>';
   $("ai-modal").hidden=false;
   document.body.style.overflow="hidden";
 }
 function aiFill(txt){
+  $("aim-body").style.whiteSpace="pre-wrap";
   $("aim-body").textContent=(txt&&String(txt).trim())||"AI javob bermadi. Qayta urinib ko'ring.";
+}
+function aiHTML(html){                     /* modal ichida HTML (jurnal, ro'yxatlar) */
+  $("aim-body").style.whiteSpace="normal";
+  $("aim-body").innerHTML=html;
 }
 function aiErr(e){
   $("aim-body").textContent="⚠️ AI hozir javob bera olmayapti (internet yoki yuklama). Birozdan keyin qayta urinib ko'ring."
@@ -2025,6 +2052,210 @@ $("ai-modal").addEventListener("click",e=>{if(e.target===$("ai-modal"))aiClose()
      .then(aiFill).catch(aiErr);
   };
 })();
+
+/* ===== 📕 XATOLAR JURNALI =====
+   Xato qilingan savollar alohida xotirada yig'iladi (tarix_wr1 kaliti).
+   To'g'ri javob bersangiz — savol jurnaldan o'chiriladi.
+   Jurnalda mashq qilish: savollar virtual bo'limda ochiladi, ball yozilmaydi. */
+const WRKEY="tarix_wr1";
+let WR={e:{},n:{}}, WRMAP={}, WRNAME={}, PRACTICE=false;
+function wrGet(k,cb){
+  try{
+    const c=cloud();
+    if(c){c.getItem(k,(e,v)=>cb(e?null:v));return}
+    cb(localStorage.getItem(k));
+  }catch(e){cb(null)}
+}
+function wrSet(k,v){
+  try{
+    const c=cloud();
+    if(c){c.setItem(k,v);return}
+    localStorage.setItem(k,v);
+  }catch(e){}
+}
+function wrSave(){
+  let s=JSON.stringify(WR);
+  while(s.length>3400){                       /* CloudStorage qiymati 4096 bayt — byudjetdan oshmaslik */
+    let big=null,n=0;
+    Object.keys(WR.e).forEach(k=>{if(WR.e[k].length>n){n=WR.e[k].length;big=k}});
+    if(!big||n<2)break;
+    WR.e[big].splice(0,Math.max(1,Math.ceil(n/3)));   /* eng ko'p yig'ilgan bo'limdan eskisini kesamiz */
+    if(!WR.e[big].length){delete WR.e[big];delete WR.n[big]}
+    s=JSON.stringify(WR);
+  }
+  wrSet(WRKEY,s); wrCap();
+}
+function wrLoad(){
+  wrGet(WRKEY,v=>{
+    try{const o=JSON.parse(v);WR=(o&&typeof o==="object")?o:{e:{},n:{}}}catch(e){WR={e:{},n:{}}}
+    if(!WR||typeof WR!=="object")WR={e:{},n:{}};
+    if(!WR.e)WR.e={};if(!WR.n)WR.n={};
+    wrCap();
+  });
+}
+function wrCount(k){const a=WR.e[k];return a?a.length:0}
+function wrTotal(){return Object.keys(WR.e).reduce((s,k)=>s+WR.e[k].length,0)}
+function wrCap(){
+  const el=document.getElementById("wr-cap");if(!el)return;
+  const n=wrTotal();
+  el.textContent=n?("Sizda "+n+" ta xato savol bor — mashq qiling"):"Xato qilingan savollar shu yerda yig'iladi";
+}
+function wrAdd(era,idx,name){
+  const k=String(era);
+  WR.e[k]=WR.e[k]||[];
+  if(WR.e[k].indexOf(idx)>=0)return false;
+  WR.e[k].push(idx);
+  if(!WR.n[k])WR.n[k]=name||wrNameGuess(k);
+  wrSave();return true;
+}
+function wrDel(era,idx){
+  const k=String(era);const a=WR.e[k];if(!a)return false;
+  const i=a.indexOf(idx);if(i<0)return false;
+  a.splice(i,1);
+  if(!a.length){delete WR.e[k];delete WR.n[k]}
+  wrSave();return true;
+}
+function wrNameGuess(k){
+  try{
+    if(String(k).indexOf("wr")===0)return "📕 Jurnal mashqi";
+    if(/^\d+$/.test(k)){const e=eras[+k];if(e)return e.title}
+    if(/mA$/.test(k)){
+      const c=String(k).slice(0,-2),C=CLASSES[c];
+      return (C&&C.label?C.label+" · ":"")+"Aralash test";
+    }
+    const m=/^(\d+[ju])m(\d+)$/.exec(String(k));
+    if(m&&window.MAVZU711&&MAVZU711[m[1]]&&MAVZU711[m[1]].groups&&MAVZU711[m[1]].groups[+m[2]]){
+      const C=CLASSES[m[1]];
+      return (C&&C.label?C.label+" · ":"")+MAVZU711[m[1]].groups[+m[2]].title;
+    }
+    const m6=/^6m(\d+)$/.exec(String(k));
+    if(m6&&window.MAVZU_TEST&&MAVZU_TEST.groups&&MAVZU_TEST.groups[+m6[1]])return "6-sinf · "+MAVZU_TEST.groups[+m6[1]].title;
+    const t=mvTitleOf(k);if(t)return t;
+    const C2=CLASSES[String(k).slice(0,2)];if(C2&&C2.label)return C2.label;
+  }catch(e){}
+  return "Bo'lim "+k;
+}
+function wrName(k){return (WR.n&&WR.n[k])||wrNameGuess(k)}
+function wrSrcOf(era,idx){                 /* virtual jurnal savolining manbasi (bo'lim + savol) */
+  const m=WRMAP[String(era)];
+  if(m&&m[idx])return m[idx];
+  return {e:String(era),i:idx};
+}
+function wrAttVar(id){
+  const has=()=>!!(window.ATT&&window.ATT.groups&&window.ATT.groups.length);
+  const f=()=>{try{return findAttVar(id)}catch(e){return null}};
+  if(has())return Promise.resolve(f());
+  return ensureData("attestatsiya.js",has).then(f).catch(()=>null);
+}
+/* Bo'limni yuklab, jurnal savollarini {qs,src,iz} ko'rinishida qaytaradi */
+function wrLoadBranch(k){
+  const S=window.SAVOLLAR||{};
+  const finish=arr=>{
+    const idxs=(WR.e[k]||[]).filter(i=>arr&&i<arr.length);
+    if(!idxs.length)return null;
+    return {qs:idxs.map(i=>arr[i]), src:idxs.map(i=>({e:k,i:i})),
+            iz:idxs.map(i=>{try{return (window.IZOH&&window.IZOH[k]&&window.IZOH[k][i])||""}catch(e){return""}})};
+  };
+  if(Array.isArray(S[k])&&S[k].length)return Promise.resolve(finish(S[k]));
+  if(/^\d+$/.test(k))return Promise.resolve(null);
+  if(/^\d+m\d+$/.test(k)||/mA$/.test(k)){
+    return gLoadPool().then(()=>finish((window.SAVOLLAR||{})[k])).catch(()=>null);
+  }
+  return wrAttVar(k).then(v=>{                    /* attestatsiya / sertifikat varianti */
+    if(!v)return null;
+    const vid=String(v.id!==undefined?v.id:v.n);
+    const qs=[],src=[],iz=[];
+    (WR.e[vid]||[]).forEach(i=>{
+      const q=v.questions[i],a=(v.a||[])[i];
+      if(q&&q.o&&q.o.length&&typeof a==="number"&&a>=0&&a<q.o.length){
+        qs.push({q:q.t,o:q.o.slice(),a:a});src.push({e:vid,i:i});iz.push("");
+      }
+    });
+    return qs.length?{qs:qs,src:src,iz:iz}:null;
+  });
+}
+function wrOpenVirtual(qs,src,iz,title){
+  const key="wr"+Date.now().toString(36)+Math.floor(Math.random()*900+100);
+  window.SAVOLLAR[key]=qs;
+  window.IZOH[key]=iz;
+  WRMAP[key]=src;
+  WRNAME[key]=title||"📕 Jurnal mashqi";
+  PRACTICE=key;
+  aiClose();
+  startTest(key);
+}
+function wrStartBranch(k){
+  haptic("tap");
+  wrLoadBranch(k).then(r=>{
+    if(!r){toast("Savollar topilmadi — avval shu bo'limni ochib ko'ring.");return}
+    wrOpenVirtual(r.qs,r.src,r.iz,wrName(k));
+  }).catch(()=>toast("Ma'lumot yuklanmadi. Internetni tekshiring."));
+}
+function wrStartMixed(){
+  haptic("tap");
+  let keys=Object.keys(WR.e).filter(k=>WR.e[k].length);
+  if(!keys.length){toast("Jurnal hozircha bo'sh — avval test yeching.");return}
+  keys=shuffle(keys.slice());
+  const qs=[],src=[],iz=[];
+  const step=i=>{
+    if(i>=keys.length||qs.length>=20){
+      if(!qs.length){toast("Savollar topilmadi.");return}
+      wrOpenVirtual(qs,src,iz,"📕 Jurnal mashqi (aralash)");
+      return;
+    }
+    wrLoadBranch(keys[i]).then(r=>{
+      if(r){
+        const pos=shuffle(r.qs.map((_,p)=>p));
+        for(let j=0;j<pos.length&&qs.length<20;j++){
+          const p=pos[j];
+          qs.push(r.qs[p]);src.push(r.src[p]);iz.push(r.iz[p]||"");
+        }
+      }
+      step(i+1);
+    }).catch(()=>step(i+1));
+  };
+  step(0);
+}
+function wrOpen(){
+  haptic("tap");
+  aiOpen("📕 Xatolar jurnali");
+  const keys=Object.keys(WR.e).filter(k=>WR.e[k].length);
+  const total=wrTotal();
+  if(!total){
+    aiHTML('<div class="card" style="text-align:center"><b>Hozircha xato savol yo\'q</b><p class="sub">Test yeching — xato qilingan savollaringiz shu yerda yig\'iladi. To\'g\'ri javob bersangiz savol o\'chiriladi.</p></div>');
+    return;
+  }
+  keys.sort((a,b)=>WR.e[b].length-WR.e[a].length);
+  const rows=keys.map(k=>`
+    <div class="row-card" style="margin-top:8px">
+      <span style="flex:1;min-width:0;text-align:left">
+        <b style="display:block;font-size:14.5px">${esc(wrName(k))}</b>
+        <small class="sub">${WR.e[k].length} ta xato savol</small>
+      </span>
+      <button data-wrk="${esc(k)}" style="flex:none;padding:8px 13px;background:rgba(47,208,160,.15);border:1px solid #2FD0A0;border-radius:9px;color:#2FD0A0;font-size:13px">Mashq</button>
+    </div>`).join("");
+  aiHTML(`
+    <div class="card" style="text-align:center;background:rgba(224,88,110,.1);border-color:rgba(224,88,110,.4)">
+      <b style="font-size:32px;color:#E0586E">${total}</b>
+      <p class="sub">ta xato savol yig'ilgan</p>
+    </div>
+    <p class="sub" style="margin-top:10px">To'g'ri javob bersangiz — savol jurnaldan o'chiriladi. Mashq savollari ball bermaydi.</p>
+    <button id="wr-mixed" class="go" style="margin-top:12px;text-align:center">🔀 Aralash mashq (20 tagacha)</button>
+    <h3 style="margin-top:16px;font-size:15px">Bo'limlar</h3>
+    ${rows}
+    <button id="wr-clear" style="margin-top:14px;width:100%;padding:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;color:var(--mute)">🗑 Jurnali tozalash</button>`);
+  const mb=document.getElementById("wr-mixed");if(mb)mb.onclick=wrStartMixed;
+  const body=$("aim-body");
+  if(body)body.querySelectorAll("[data-wrk]").forEach(b=>{b.onclick=()=>wrStartBranch(b.getAttribute("data-wrk"))});
+  let armed=false;
+  const cb=document.getElementById("wr-clear");
+  if(cb)cb.onclick=function(){
+    if(!armed){armed=true;cb.textContent="⚠️ Haqiqatan tozalashmi? Yana bir marta bosing";cb.style.color="#E0586E";return}
+    WR={e:{},n:{}};wrSave();aiClose();toast("Jurnal tozalandi.");
+  };
+}
+(function(){const b=$("wr-card");if(b)b.onclick=wrOpen})();
+wrLoad();
 
 /* ===== 🔍 AI QIDIRUV: sayt manbalaridan instant qidiruv + mini app ichida AI javob ===== */
 const AIFILES=[
