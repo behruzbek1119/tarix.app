@@ -1987,23 +1987,47 @@ $("pl-list").addEventListener("click",e=>{const b=e.target.closest("[data-pl]");
 $("pl-quiz").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)plPick(+b.dataset.i,+b.dataset.j)});
 renderPlaces();
 
-/* ===== 🤖 AI — mini app ICHIDA Gemini (natija botga yuborilmaydi) ===== */
-const GEM_KEY="AQ.Ab8RN6LaH5OtIdsFQOWyufbkt65dbrl5QlyXgBZjBBKYyjhrDA";
+/* ===== 🤖 AI — mini app ICHIDA Gemini =====
+   Kalit saytda YO'Q: Supabase RPC (ai_start → ai_wait) orqali chaqiriladi.
+   Kalit faqat Supabase bazasida saqlanadi, repo'ga hech qachon yozilmaydi. */
+const SB_URL="https://khutbnhzhsmhknztgbcr.supabase.co";
+const SB_KEY="sb_publishable_HKVmurPHGhoSwXvARH0dJQ_TE6YSSze";
 const GEM_MODELS=["gemini-flash-lite-latest","gemini-3.8-flash","gemini-flash-latest"];
+function sbRpc(fn,body){
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},
+    body:JSON.stringify(body||{})
+  }).then(r=>r.text().then(t=>{
+    let j=null;try{j=JSON.parse(t)}catch(e){}
+    if(!r.ok)throw new Error((j&&(j.message||j.hint))||("HTTP "+r.status));
+    return j;
+  }));
+}
+/* ai_wait p_ms gacha kutadi, hali tayyor bo'lmasa {pending:true} qaytaradi —
+   shu sababli uzun so'rov ham PostgREST timeout'iga tushmaydi. */
+function gemWait(rid,n){
+  return sbRpc("ai_wait",{p_rid:rid,p_ms:6000}).then(j=>{
+    if(j&&j.pending){
+      if(n>=10)throw new Error("AI javob vaqti tugadi");
+      return gemWait(rid,n+1);
+    }
+    if(!j||j.error)throw new Error((j&&j.error)||"AI javob bermadi");
+    const t=(j.text||"").trim();
+    if(!t)throw new Error("bo'sh javob");
+    return t;
+  });
+}
 function gemAsk(sys,user,maxTok){
-  const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},
+  const body={system_instruction:{parts:[{text:sys}]},
     contents:[{parts:[{text:user}]}],
-    generationConfig:{maxOutputTokens:maxTok||700,temperature:0.7}});
-  const one=i=>fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEM_MODELS[i]+":generateContent?key="+GEM_KEY,
-      {method:"POST",headers:{"Content-Type":"application/json"},body:body})
-    .then(r=>r.json().then(j=>{
-      if(!r.ok)throw new Error((j&&j.error&&j.error.message)||("HTTP "+r.status));
-      const c=(j.candidates||[])[0]||{};
-      const t=((c.content&&c.content.parts)||[]).map(p=>p.text||"").join("").trim();
-      if(!t)throw new Error("bo'sh javob");
-      return t;
-    }))
-    .catch(e=>{ if(i+1<GEM_MODELS.length)return one(i+1); throw e; });
+    generationConfig:{maxOutputTokens:maxTok||700,temperature:0.7}};
+  const one=i=>{
+    if(i>=GEM_MODELS.length)throw new Error("AI javob bermadi");
+    return sbRpc("ai_start",{p_model:GEM_MODELS[i],p_body:body})
+      .then(rid=>gemWait(rid,0))
+      .catch(e=>{ if(i+1<GEM_MODELS.length)return one(i+1); throw e; });
+  };
   return one(0);
 }
 const TAHLIL_SYS="Siz — Tarix akademiyasi AI o'qituvchisisiz. O'quvchi natijalari asosida shaxsiy tahlil berasiz. Javob o'zbek tilida va o'quvchiga tushunarli bo'lsin: daraja baho, kuchli va zaif tomonlar, aniq amaliy reja (3 ta qisqa band). Javob 10 gapdan oshmasin. Faqat oddiy matn bering — HTML va markdown belgilar ishlatmang.";
@@ -2023,8 +2047,8 @@ function aiHTML(html){                     /* modal ichida HTML (jurnal, ro'yxat
   $("aim-body").innerHTML=html;
 }
 function aiErr(e){
-  $("aim-body").textContent="⚠️ AI hozir javob bera olmayapti (internet yoki yuklama). Birozdan keyin qayta urinib ko'ring."
-    +(e&&e.message?"\n\n"+e.message:"");
+  try{console.warn("AI xatosi:",(e&&e.message)||e)}catch(_){}   /* xom xato faqat konsolga */
+  $("aim-body").textContent="⚠️ AI hozir javob bera olmayapti (internet yoki yuklama). Birozdan keyin qayta urinib ko'ring.";
 }
 function aiClose(){$("ai-modal").hidden=true;document.body.style.overflow=""}
 $("aim-close").onclick=aiClose;
