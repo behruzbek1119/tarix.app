@@ -710,7 +710,27 @@ function mvTitleOf(era){
 }
 const $=id=>document.getElementById(id), gl=n=>`<svg class="gl" viewBox="0 0 24 24"><use href="#g-${n}"/></svg>`;
 const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-if(u){$("hello").textContent="Salom, "+u.first_name+"!";$("uname").textContent=u.first_name;$("av").textContent=u.first_name.charAt(0).toUpperCase()}
+/* 📷 Profil rasmi: avval Telegram photo_url (Bot API 8.0+), keyin saytning
+   o'z fotolar/ papkasi (bot yuklagan), hammasi yuklanmasa — harf qoladi. */
+function setAv(url,uid){
+  var av=$("av");if(!av)return;
+  var c=[];
+  if(url)c.push(url);
+  if(uid)c.push("https://behruzbek1119.github.io/tarix.app/fotolar/"+uid+".jpg?cb="+Date.now());
+  var i=0;
+  (function next(){
+    if(i>=c.length)return;                 /* hammasi yuklanmadi — harf qoladi */
+    var s=c[i++],im=new Image();
+    im.onload=function(){
+      av.textContent="";
+      var el=document.createElement("img");
+      el.src=s;el.alt="";av.appendChild(el);
+    };
+    im.onerror=next;
+    im.src=s;
+  })();
+}
+if(u){$("hello").textContent="Salom, "+u.first_name+"!";$("uname").textContent=u.first_name;$("av").textContent=u.first_name.charAt(0).toUpperCase();setAv(u.photo_url,u.id)}
 
 /* kirish ekrani */
 let seen=false;try{seen=sessionStorage.getItem("s")}catch(e){}
