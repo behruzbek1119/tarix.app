@@ -56,6 +56,7 @@ background:linear-gradient(160deg,#2E1F7A,#1A1458 55%,var(--night2))}
 .hero h1{position:relative;font-size:27px;line-height:1.15}
 .hero p{position:relative;color:#C9D4F2;margin-top:4px;font-size:14px}
 .coins{position:relative;display:inline-block;margin-top:14px;padding:4px 12px;border:1px solid var(--gold);border-radius:99px;color:var(--gold);font-size:14px}
+.coin-ic{width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:5px;box-shadow:0 0 0 1px rgba(217,174,86,.55)}
 
 /* ⏰ VAQT MAVZUSI: 06:00–18:00 SARIQ (kunduz), 18:00–06:00 KO'K (kecha) */
 body.day{--night:#2B1B06;--night2:#4E3308;--lapis:#E8952A;--tile:#FFB54A;--gold:#FFD34E;--ink:#FFF7E2;--mute:#E0BC86;--line:rgba(255,211,78,.42);--card:rgba(255,255,255,.07);
@@ -397,10 +398,11 @@ nav button{font-size:12px}
 <section class="view on" id="v-home">
   <div class="hero"><span class="moon"></span>
     <h1 id="hello">Salom!</h1><p>Bugun tarixdan nimani o'rganamiz?</p>
-    <span class="coins" id="coins">0 ball</span>
+    <!-- 🪙 Tanga: "First Umayyad gold dinar, Caliph Abd al-Malik, 695 CE" — Wikimedia Commons, litsenziya: CC BY-SA 3.0 -->
+    <span class="coins" id="coins"><img class="coin-ic" src="coin.jpg" alt="tanga"><span id="coins-n">0</span> ball</span>
     <span class="sky-cap" id="sky-cap"></span>
     <svg class="sk" viewBox="0 0 390 150" preserveAspectRatio="xMidYMax slice"><use href="#sky"/></svg></div>
-  <div class="card q"><p class="sub">Kun savoli · to'g'ri javob +10 ball</p><h3 id="dq-text">Yuklanmoqda...</h3><div class="opts" id="opts"></div></div>
+  <div class="card q"><p class="sub">Kun savoli · to'g'ri javob +3 ball</p><h3 id="dq-text">Yuklanmoqda...</h3><div class="opts" id="opts"></div></div>
   <button class="ai-card" id="ai-tahlil">
     <span class="ai-ic">🧠</span>
     <span><b>AI Tahlil</b><span class="s">Bepul shaxsiy tahlil</span></span>
@@ -451,7 +453,7 @@ nav button{font-size:12px}
 </section>
 
 <section class="view" id="v-rating">
-  <h2 style="margin-top:22px">Reyting</h2><p class="sub">Ball = testlar soni × o'rtacha foiz. Ko'p test yechganlar yuqori o'ringa chiqadi.</p>
+  <h2 style="margin-top:22px">Reyting</h2><p class="sub">Ball = qiyinlik bo'yicha savol uchun: 6-sinf — 1, 7-9-sinf — 2, 10-11-sinf — 3 ball. Faqat birinchi urinish hisoblanadi.</p>
   <div class="podium" id="podium"></div><div class="card" id="ranks"></div>
   
 </section>
@@ -460,7 +462,7 @@ nav button{font-size:12px}
   <div style="text-align:center;margin-top:28px"><div class="av" id="av" style="width:84px;height:84px;font-size:32px;margin:0 auto 10px">T</div>
     <h2 id="uname" style="margin:0">Profil</h2><p class="sub" id="ttl">Unvon: Bitikchi</p></div>
   <div class="grid"><div class="card"><b id="pf-t">0</b><span>yechilgan test</span></div><div class="card"><b id="pf-a">-</b><span>o'rtacha natija</span></div>
-    <div class="card"><b id="pf-b">-</b><span>eng yaxshi natija</span></div><div class="card"><b id="pf-p">0</b><span>to'plangan ball</span></div></div>
+    <div class="card"><b id="pf-b">-</b><span>eng yaxshi natija</span></div><div class="card"><b id="pf-p">0</b><span><img class="coin-ic" src="coin.jpg" alt="tanga">to'plangan ball</span></div></div>
   <h2>Unvonlar</h2><p class="sub">Ball to'plab yuqori unvonga ko'tariling.</p><div class="card" id="titles"></div>
   <button class="go" style="margin-top:14px" data-go="tests">Testlarni boshlash</button>
 </section>
@@ -827,7 +829,7 @@ function ensureData(file,check){
   return DLLOADER[file];
 }
 
-/* ===== kun savoli (har kuni yangi savol, birinchi marta +10 ball) ===== */
+/* ===== kun savoli (har kuni yangi savol, birinchi marta +3 ball) ===== */
 let DPV=null,DPDAY=null;
 function dailyQuestion(){
   const pool=(window.SAVOLLAR&&window.SAVOLLAR[0])||[];
@@ -857,7 +859,7 @@ function renderDaily(){
     haptic(right?"ok":"err");
     if(right){
       b.classList.add("ok");
-      if(first){P.daily=day;P.pts+=10;save();refresh();toast("To'g'ri! +10 ball 🎉")}
+      if(first){P.daily=day;P.pts+=3;save();refresh();toast("To'g'ri! +3 ball 🎉")}
       else toast("To'g'ri! Ball faqat birinchi marta beriladi.");
     }else{
       b.classList.add("no");btns[pv.a].classList.add("ok");
@@ -870,7 +872,7 @@ function renderDaily(){
 function drawRoad(){const streak=curStreak();$("road").innerHTML=["Xiva","Buxoro","Samarqand","Toshkent","Farg'ona"].map((c,i)=>`<div class="stop ${i===Math.min(streak,4)?"here":""}">${i===Math.min(streak,4)?'<span class="cam">🐪</span>':""}<i></i>${c}</div>`).join("")}
 
 /* Natijalarni saqlash: Telegram bulutli xotirasi, bo'lmasa brauzer xotirasi */
-const KEY="tarix_v1";
+const KEY="tarix_v2";   /* ⚮ yangi ballar tizimi (qiyinlik bo'yicha 1/2/3) — eskisi 0 dan boshlanadi */
 let P={first:{},best:{},tries:0,sumPct:0,pts:0,last:"",streak:0,prog:{}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cloud=()=>{try{return tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast("6.9")?tg.CloudStorage:null}catch(e){return null}};
@@ -884,8 +886,16 @@ const dayStr=d=>{try{return d.toLocaleDateString("sv-SE")}catch(e){return d.toIS
 const yest=()=>dayStr(new Date(Date.now()-864e5));
 function curStreak(){return(P.last===dayStr(new Date())||P.last===yest())?P.streak:0}
 function touchStreak(){const t=dayStr(new Date());if(P.last===t)return;P.streak=(P.last===yest())?P.streak+1:1;P.last=t}
-const TITLES=[["Bitikchi",0],["Mirzo",100],["Mudarris",250],["Alloma",400]];
+const TITLES=[["Bitikchi",0],["Mirzo",30],["Mudarris",75],["Alloma",150]];
 const curTitle=()=>TITLES.filter(t=>P.pts>=t[1]).pop()[0];
+/* Qiyinlik bo'yicha ball: 6-sinf savoli=1, 7-9=2, 10-11=3 ball.
+   Kalitdan sinf aniqlanadi: "0"→6, "7jm3"→7, "10umA"→10, "6m2"→6. */
+function unitFor(key){
+  const m=/^(\d+)/.exec(String(key));
+  let n=m?parseInt(m[1],10):11;
+  if(!n)n=6;                    /* "0" = 6-sinf davrlar testi */
+  return n<=6?1:n<=9?2:3;
+}
 function record(era,sc,tot,unit){
   let gained=0;
   const per=unit===undefined?10:unit;
@@ -905,7 +915,7 @@ function drawRating(){
   const nm=u?esc(u.first_name):"Siz";$("podium").innerHTML="";
   $("ranks").innerHTML=`<div class="rk"><b>-</b><span>${nm}</span><b>${P.pts}</b></div><p class="note" style="margin-top:6px">Bu sizning shaxsiy natijangiz. Hamma foydalanuvchilar reytingi umumiy server ulangach chiqadi.</p>`;
 }
-function refresh(){if(window.CLASSES_READY){drawClasses();if(curCls)drawClass(curCls)}$("coins").textContent=P.pts+" ball";drawRoad();renderEras();drawProfile();drawTitles();drawRating()}
+function refresh(){if(window.CLASSES_READY){drawClasses();if(curCls)drawClass(curCls)}const cn=$("coins-n");if(cn)cn.textContent=P.pts;else $("coins").textContent=P.pts+" ball";drawRoad();renderEras();drawProfile();drawTitles();drawRating()}
 
 /* Davrlar */
 const eras=[
@@ -950,7 +960,7 @@ function startTest(eraKey, onlyIdx){
   }
   activeEra=eraKey;
   const all=window.SAVOLLAR[eraKey];
-  activeUnit = /m/.test(String(eraKey)) ? 1 : 10;   /* mavzu testi: 1 savol = 1 ball */
+  activeUnit = unitFor(eraKey);   /* qiyinlik bo'yicha: 6→1, 7-9→2, 10-11→3 ball */
   let idx = onlyIdx && onlyIdx.length ? onlyIdx.slice() : all.map((_,i)=>i);
   shuffle(idx);                                   /* savollar tartibi aralashtiriladi */
   activeIdx = idx;
@@ -1053,7 +1063,7 @@ function showResults(){
   const scored=full&&!PRACTICE;              /* 📕 jurnal mashqi — ball va statistikaga yozilmaydi */
   if(scored){
     gained=record(activeEra,score,total,activeUnit);
-    if(fastCount>0){P.pts+=fastCount;gained+=fastCount;save();refresh()}
+    if(fastCount>0&&gained>0){P.pts+=fastCount;gained+=fastCount;save();refresh()}   /* ⚡ bonus faqat BIRINCHI urinishda */
     const m=curCls!=null?RegExp("^"+curCls+"m(\\d+)$").exec(String(activeEra)):null;      /* mavzu testi yakunlandi */
     if(m){const p=prog(curCls);p.mt=p.mt||[];const i=+m[1];if(!p.mt.includes(i))p.mt.push(i);save();refresh()}
   }
@@ -1177,7 +1187,7 @@ function openMavzuPicker(){
         G.forEach((g,i)=>{window.SAVOLLAR[c+"m"+i]=g.questions});   /* mavzuni test kalitiga ulash */
         window.SAVOLLAR[c+"mA"]=G.flatMap(g=>g.questions);          /* aralash test */
         $("mv-list").innerHTML=
-          `<button class="row-card" data-mv="-1"><span>🔀 Aralash test — ${window.SAVOLLAR[c+"mA"].length} savol</span><small>1 ball/savol</small></button>`+
+          `<button class="row-card" data-mv="-1"><span>🔀 Aralash test — ${window.SAVOLLAR[c+"mA"].length} savol</span><small>${+CLASSES[c].num<=9?2:3} ball/savol</small></button>`+
           G.map((g,i)=>`<button class="row-card" data-mv="${i}"><span>${i+1}. ${esc(g.title)}</span><small>${p.mt.includes(i)?"&#10003; ":""}${g.questions.length} savol</small></button>`).join("");
       })
       .catch(()=>{
@@ -1192,7 +1202,7 @@ function openMavzuPicker(){
       const G=window.MAVZU_TEST.groups,p=prog(c);p.mt=p.mt||[];
       G.forEach((g,i)=>{window.SAVOLLAR["6m"+i]=g.questions});   /* mavzuni test kalitiga ulash */
       $("mv-list").innerHTML=
-        `<button class="row-card" data-mv="-1"><span>🔀 Aralash test — ${window.SAVOLLAR[CLASSES[c].era].length} savol</span><small>10 ball/savol</small></button>`+
+        `<button class="row-card" data-mv="-1"><span>🔀 Aralash test — ${window.SAVOLLAR[CLASSES[c].era].length} savol</span><small>1 ball/savol</small></button>`+
         G.map((g,i)=>`<button class="row-card" data-mv="${i}"><span>${i+1}. ${esc(g.title)}</span><small>${p.mt.includes(i)?"&#10003; ":""}${g.questions.length} savol</small></button>`).join("");
     })
     .catch(()=>{

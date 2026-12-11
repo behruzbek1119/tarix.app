@@ -267,13 +267,14 @@
   }
 
   function renderRating(list) {
-    /* 📊 BALL = testlar soni × o'rtacha foiz.
-       15 testda 97% (1455 ball) > 1 testda 100% (100 ball):
-       ko'p test yechgan, yuqori foizli o'quvchi yuqori o'ringa chiqadi. */
+    /* 📊 BALL = qiyinlik bo'yicha (server rating_top hisoblaydi):
+       6-sinf savoli 1, 7-9-sinf 2, 10-11-sinf 3 ball — faqat birinchi urinish.
+       Server ball qaytarmasa (eski RPC) — zaxira formula: tests × avg. */
     list = (Array.isArray(list) ? list : []).map(function (r) {
       var t = Number(r.tests) || 0, a = Number(r.avg_pct) || 0;
+      var b = (r.ball == null || r.ball === "") ? Math.round(t * a) : Math.round(Number(r.ball) || 0);
       return { name: r.name, tests: t, avg_pct: a, best_pct: Number(r.best_pct) || 0,
-               ball: Math.round(t * a) };
+               ball: b };
     }).sort(function (a, b) {
       return b.ball - a.ball || b.avg_pct - a.avg_pct || b.tests - a.tests;
     });
@@ -298,7 +299,7 @@
           (cls === "p1" ? '<div class="crown">👑</div>' : '') +
           '<div class="av">' + avatar(r.name) + '</div>' +
           '<span class="pn">' + esc(r.name) + '</span>' +
-          '<small>' + fmt(r.ball) + ' ball</small>' +
+          '<small><img class="coin-ic" src="coin.jpg" alt="">' + fmt(r.ball) + ' ball</small>' +
           '<small class="dim">' + esc(r.tests) + ' test · ' + esc(r.avg_pct) + '% o\'rtacha</small>' +
           '<div class="st">' + o[2] + '</div></div>';
       }).join("");
@@ -313,12 +314,12 @@
         '<span class="av sm">' + avatar(r.name) + '</span>' +
         '<span class="who">' + esc(r.name) +
         '<small>' + esc(r.tests) + ' test · o\'rtacha ' + esc(r.avg_pct) + '%</small></span>' +
-        '<b>' + fmt(r.ball) + ' ball</b></div>';
+        '<b><img class="coin-ic" src="coin.jpg" alt="">' + fmt(r.ball) + ' ball</b></div>';
     }).join("");
     var myLine = (typeof P !== "undefined" && P && P.tries) ? '<p class="note" style="margin-top:8px">Siz: ' +
       P.tries + ' test · o\'rtacha ' + Math.round(P.sumPct / P.tries) + '%</p>' : "";
     el.innerHTML = rows +
-      '<p class="note" style="margin-top:8px">Ball = testlar soni × o\'rtacha foiz. Ko\'p test yechgan va yuqori foizli o\'quvchilar yuqori o\'ringa chiqadi.</p>' +
+      '<p class="note" style="margin-top:8px">Ball = qiyinlik bo\'yicha: 6-sinf — 1, 7-9-sinf — 2, 10-11-sinf — 3 ball. Faqat birinchi urinish hisoblanadi.</p>' +
       myLine;
     } /* paint */
   }
