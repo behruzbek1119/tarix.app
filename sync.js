@@ -285,8 +285,26 @@
     function paint() {
     var el = document.getElementById("ranks");
     var pod = document.getElementById("podium");
-    if (!el || !list.length) return;
+    if (!el) return;
     var me = (typeof u !== "undefined" && u && u.first_name) ? u.first_name : "Siz";
+
+    /* 🧹 Serverda hali yangi natija yo'q (reyting 0 dan boshlandi) —
+       yangi uslubda bo'sh holat: podium xabari + shaxsiy qator */
+    if (!list.length) {
+      if (pod) pod.innerHTML = '<p class="note" style="width:100%;text-align:center;padding:16px 0 4px;margin:0">🏆 Reyting yangidan boshlandi — birinchi natijalar shu yerda ko\'rinadi.</p>';
+      var myRow = "";
+      if (typeof P !== "undefined" && P && (P.tries || P.pts)) {
+        var sub = P.tries ? (P.tries + ' test · o\'rtacha ' + Math.round(P.sumPct / P.tries) + '%') : 'kun savoli va boshqa ballar';
+        myRow = '<div class="rk me" style="background:rgba(217,174,86,.08);border-radius:10px;padding:12px 8px"><b>—</b>' +
+          '<span class="av sm">' + avatar(me) + '</span>' +
+          '<span class="who">' + esc(me) +
+          '<small>' + sub + '</small></span>' +
+          '<b><img class="coin-ic" src="coin.jpg" alt="">' + fmt(P.pts) + ' ball</b></div>';
+      }
+      el.innerHTML = myRow +
+        '<p class="note" style="margin-top:8px">Ball = qiyinlik bo\'yicha: 6-sinf — 1, 7-9-sinf — 2, 10-11-sinf — 3 ball. Faqat birinchi urinish hisoblanadi.</p>';
+      return;
+    }
 
     /* 🏆 Podium: 2-o'rin — 1-o'rin — 3-o'rin (screenshot uslubi) */
     if (pod) {

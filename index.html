@@ -913,7 +913,7 @@ function drawProfile(){
 function drawTitles(){$("titles").innerHTML=TITLES.map(t=>`<div class="mile ${P.pts>=t[1]?"":"off"}">${gl("minaret")}<div><b>${t[0]}</b><p class="sub">${t[1]} ball</p></div></div>`).join("")}
 function drawRating(){
   const nm=u?esc(u.first_name):"Siz";$("podium").innerHTML="";
-  $("ranks").innerHTML=`<div class="rk"><b>-</b><span>${nm}</span><b>${P.pts}</b></div><p class="note" style="margin-top:6px">Bu sizning shaxsiy natijangiz. Hamma foydalanuvchilar reytingi umumiy server ulangach chiqadi.</p>`;
+  $("ranks").innerHTML=`<div class="rk"><b>—</b><span>${nm}</span><b><img class="coin-ic" src="coin.jpg" alt="">${P.pts} ball</b></div><p class="note" style="margin-top:6px">Reyting serverda hisoblanadi — yangi natijalar shu yerda ko'rinadi.</p>`;
 }
 function refresh(){if(window.CLASSES_READY){drawClasses();if(curCls)drawClass(curCls)}const cn=$("coins-n");if(cn)cn.textContent=P.pts;else $("coins").textContent=P.pts+" ball";drawRoad();renderEras();drawProfile();drawTitles();drawRating()}
 
