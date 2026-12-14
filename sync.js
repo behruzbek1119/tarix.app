@@ -51,6 +51,10 @@
     rpc("submit_result", {
       p_t: tok, p_tgid: item.tgid, p_name: item.name, p_cls: item.cls,
       p_test: item.test, p_score: item.score, p_total: item.total, p_wrong: item.wrong
+    }).then(function () {
+      /* natija serverga yozildi — reyting keshini bekor qilamiz,
+         shunda keyingi ochilganda rating_top qayta so'raladi */
+      try { _rd = false; _rc = null; } catch (e) {}
     }).catch(function (e) {
       var msg = String((e && e.message) || "");
       if (/token|natija/i.test(msg)) return;      /* server rad etdi — qayta urinmaymiz */

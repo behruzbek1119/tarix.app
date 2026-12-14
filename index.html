@@ -120,14 +120,9 @@ body.day .pl-hero{background:linear-gradient(135deg,rgba(201,138,24,.5),rgba(255
 .rk b:first-child{width:22px;color:var(--mute)}.rk span{flex:1}.rk .av{flex:none}
 .rk .who{display:flex;flex-direction:column;min-width:0;gap:2px;overflow:hidden;word-break:break-word}
 .rk .who>small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
-/* umumiy reyting (serverdan) */
-#ranks .rk .who>b:first-child{width:auto;color:inherit;font-size:15px}
+/* umumiy reyting (sync.js chizadi) */
 #ranks .rk>b:last-child{color:var(--gold);white-space:nowrap}
 .rk.me{background:linear-gradient(90deg,rgba(217,174,86,.12),rgba(217,174,86,0));border-radius:10px;padding-left:8px;padding-right:8px}
-.empty{text-align:center;padding:28px 16px}
-.empty i{display:block;font-style:normal;font-size:36px;line-height:1;margin-bottom:10px}
-.empty b{display:block;font:700 18px var(--serif);color:var(--gold);margin-bottom:6px}
-.empty .sub{margin:0 auto;max-width:36ch}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.grid .card{margin:0}
 .grid b{font:700 24px var(--serif);display:block}.grid span{color:var(--mute);font-size:13px}
 .note{margin-top:14px;font-size:13px;color:var(--mute)}
@@ -753,9 +748,6 @@ if(seen){sp.style.display="none"}else{sp.onclick=hide;setTimeout(hide,2600)}
    ID si token egasi ID si bilan mos bo'lishi kerak (acc_owners.json). */
 const ACC_HASH="6f2ed54e24513909c985ff20617167f1abf7aa62cca33788603d4f16bbe6d609"; /* admin (fallback) */
 let LOCKED=true, UNLOCK_CB=null;
-/* Kirish tokenining SHA-256 i -- Supabase ga natija yozishda ishlatiladi.
-   Birinchi ochilishda ?t= dan hisoblanadi, keyingi ochilishlarda localStorage dan o'qiladi. */
-let ACC_HEX=null; try{ACC_HEX=localStorage.getItem("tarix_hex")}catch(e){}
 function _unlock(who){
   LOCKED=false;
   try{localStorage.setItem("tarix_acc",who||"")}catch(e){}
@@ -792,7 +784,7 @@ function _loadOwners(n){                  /* acc_owners.json: hash -> egasi ID (
   if(!m){_lockShow();return}                             /* token yo'q — qulf darhol */
   let hex=null;
   _sha256hex(decodeURIComponent(m[1]))
-    .then(h=>{hex=h; ACC_HEX=h; try{localStorage.setItem("tarix_hex",h)}catch(e){}
+    .then(h=>{hex=h;
       if(hex===ACC_HASH){_unlock("a");return}
       return _loadOwners(3).then(owners=>{
         if(owners&&typeof owners==="object"){
@@ -907,39 +899,12 @@ function unitFor(key){
   if(!n)n=6;                    /* "0" = 6-sinf davrlar testi */
   return n<=6?1:n<=9?2:3;
 }
-/* ===== Supabase: umumiy reyting holati =====
-   RATING_ROWS = rating_top dan kelgan ro'yxat (30 soniya keshlanadi),
-   RATING_T = oxirgi muvaffaqiyatli yuklanish vaqti, RATING_BUSY = so'rov ketmoqda. */
-let RATING_ROWS=null, RATING_BUSY=false, RATING_T=0;
-/* ===== Supabase: natijani serverga yozish (umumiy reyting uchun) =====
-   Kirish tokeni (SHA-256) serverda tekshiriladi. Xato kelsa jim o'tkaziladi --
-   o'yin hech qachon to'xtamaydi, faqat reytingga yozilmaydi. */
-function sbSubmit(cls,era,sc,tot,wrong){
-  try{
-    const hex=ACC_HEX||localStorage.getItem("tarix_hex")||"";
-    if(!hex||!tot)return;
-    const c=cls||(/^(\d+)/.exec(String(era))||[,"0"])[1]||"0";
-    const nm=u?((u.first_name||"")+(u.last_name?" "+u.last_name:"")).trim():"Mehmon";
-    fetch("https://khutbnhzhsmhknztgbcr.supabase.co/rest/v1/rpc/submit_result",{
-      method:"POST",
-      headers:{"Content-Type":"application/json",
-               "apikey":"sb_publishable_HKVmurPHGhoSwXvARH0dJQ_TE6YSSze",
-               "Authorization":"Bearer sb_publishable_HKVmurPHGhoSwXvARH0dJQ_TE6YSSze"},
-      body:JSON.stringify({p_hash:hex,p_tg_id:u?u.id:0,p_name:nm,
-                           p_cls:String(c),p_test:String(era),
-                           p_score:sc,p_total:tot,
-                           p_wrong:Array.isArray(wrong)?wrong:[]})
-    }).then(function(r){if(r&&r.ok)RATING_T=0;}).catch(function(){});
-  }catch(e){}
-}
 function record(era,sc,tot,unit){
   let gained=0;
   const per=unit===undefined?10:unit;
   if(P.first[era]===undefined){P.first[era]=sc;gained=sc*per;P.pts+=gained}
   const b=P.best[era];if(!b||sc/tot>b[0]/b[1])P.best[era]=[sc,tot];
-  P.tries++;P.sumPct+=Math.round(sc/tot*100);touchStreak();save();refresh();
-  try{sbSubmit(activeCls,era,sc,tot,wrongList)}catch(e){}   /* serverga yozish (reyting) */
-  return gained;
+  P.tries++;P.sumPct+=Math.round(sc/tot*100);touchStreak();save();refresh();return gained;
 }
 function drawProfile(){
   $("pf-t").textContent=P.tries;
@@ -950,62 +915,8 @@ function drawProfile(){
 }
 function drawTitles(){$("titles").innerHTML=TITLES.map(t=>`<div class="mile ${P.pts>=t[1]?"":"off"}">${gl("minaret")}<div><b>${t[0]}</b><p class="sub">${t[1]} ball</p></div></div>`).join("")}
 function drawRating(){
-  const pod=$("podium"), rk=$("ranks");
-  if(!pod||!rk)return;
-  if(RATING_ROWS&&Date.now()-RATING_T<30000){renderRating(RATING_ROWS);return}
-  if(RATING_BUSY)return;
-  RATING_BUSY=true;
-  if(!RATING_ROWS)rk.innerHTML='<p class="note">Reyting yuklanmoqda…</p>';
-  fetch("https://khutbnhzhsmhknztgbcr.supabase.co/rest/v1/rpc/rating_top",{
-    method:"POST",
-    headers:{"Content-Type":"application/json",
-             "apikey":"sb_publishable_HKVmurPHGhoSwXvARH0dJQ_TE6YSSze",
-             "Authorization":"Bearer sb_publishable_HKVmurPHGhoSwXvARH0dJQ_TE6YSSze"},
-    body:JSON.stringify({p_limit:20})
-  }).then(function(r){return r.json()}).then(function(j){
-    RATING_BUSY=false;
-    RATING_ROWS=Array.isArray(j)?j:[];
-    RATING_T=Date.now();
-    renderRating(RATING_ROWS);
-  }).catch(function(){
-    RATING_BUSY=false;
-    if(RATING_ROWS===null){RATING_ROWS=[];RATING_T=Date.now();renderRating([])}
-  });
-}
-function renderRating(rows){
-  const pod=$("podium"), rk=$("ranks");
-  if(!pod||!rk)return;
-  const nm=u?esc(u.first_name||"Siz"):"Siz";
-  const coin='<img class="coin-ic" src="coin.jpg" alt="">';
-  const mine='<div class="rk me"><b>—</b><span class="who"><b>'+nm+'</b>'+
-             '<small>Sizning ballaringiz (shaxsiy)</small></span><b>'+coin+P.pts+' ball</b></div>';
-  if(!rows||!rows.length){
-    /* yangi uslubdagi bo'sh holat */
-    pod.innerHTML="";
-    rk.innerHTML='<div class="empty"><i>🏆</i><b>Reyting hozircha bo\'sh</b>'+
-      '<p class="sub">Hali hech kim natija yubormagan. Birinchi testni yakunlang — ismingiz shu yerda birinchi bo\'lsin!</p></div>'+mine;
-    return;
-  }
-  const top=rows.slice(0,3), ord=[1,0,2], med=["","🥇","🥈","🥉"];
-  pod.innerHTML=ord.map(function(pos){
-    const r=top[pos]; if(!r)return "";
-    const who=String(r.name||"O'quvchi").trim()||"O'quvchi";
-    const ini=esc((who.charAt(0)||"?").toUpperCase());
-    return '<div class="pod p'+(pos+1)+'">'+
-      '<div class="crown">'+med[pos+1]+'</div>'+
-      '<div class="av">'+ini+'</div>'+
-      '<span class="pn" title="'+esc(who)+'">'+esc(who)+'</span>'+
-      '<div class="st">'+(r.ball||0)+'</div>'+
-      '<small>'+(r.tests||0)+' test · '+Math.round(r.avg_pct||0)+'%</small>'+
-    '</div>';
-  }).join("");
-  rk.innerHTML=rows.slice(3,20).map(function(r,i){
-    const who=String(r.name||"O'quvchi").trim()||"O'quvchi";
-    return '<div class="rk"><b>'+(i+4)+'</b><span class="who"><b>'+esc(who)+'</b>'+
-      '<small>'+(r.tests||0)+' test · o\'rtacha '+Math.round(r.avg_pct||0)+
-      '% · eng yaxshi '+Math.round(r.best_pct||0)+'%</small></span>'+
-      '<b>'+coin+(r.ball||0)+' ball</b></div>';
-  }).join("")+mine;
+  const nm=u?esc(u.first_name):"Siz";$("podium").innerHTML="";
+  $("ranks").innerHTML=`<div class="rk"><b>—</b><span>${nm}</span><b><img class="coin-ic" src="coin.jpg" alt="">${P.pts} ball</b></div><p class="note" style="margin-top:6px">Reyting serverda hisoblanadi — yangi natijalar shu yerda ko'rinadi.</p>`;
 }
 function refresh(){if(window.CLASSES_READY){drawClasses();if(curCls)drawClass(curCls)}const cn=$("coins-n");if(cn)cn.textContent=P.pts;else $("coins").textContent=P.pts+" ball";drawRoad();renderEras();drawProfile();drawTitles();drawRating()}
 
@@ -1034,7 +945,6 @@ renderEras();
 let activeQuestions=[];
 let activeIdx=[];
 let activeEra=0;
-let activeCls=null;    /* joriy test sinfi ("6","8u",...) — Supabase ga shu nom bilan yoziladi */
 let currentQIndex=0;
 let score=0;
 let wrongList=[];
@@ -1052,11 +962,6 @@ function startTest(eraKey, onlyIdx){
     return;
   }
   activeEra=eraKey;
-  /* Sinfni aniqlash: curCls ustuvor, Davrlar testlari (raqamli kalit) -> 6-sinf,
-     aks holda kalitdagi birinchi raqam ("8um1" -> "8"). */
-  const _ek=String(eraKey);
-  activeCls=(curCls&&_ek.indexOf(String(curCls))===0)?String(curCls)
-           :(/^\d+$/.test(_ek)?"6":((/^(\d+)/.exec(_ek)||[,"6"])[1]));
   const all=window.SAVOLLAR[eraKey];
   activeUnit = unitFor(eraKey);   /* qiyinlik bo'yicha: 6→1, 7-9→2, 10-11→3 ball */
   let idx = onlyIdx && onlyIdx.length ? onlyIdx.slice() : all.map((_,i)=>i);
@@ -2569,7 +2474,7 @@ setInterval(nextSky,9000);
 function bootApp(){renderDaily();store.get(v=>{try{if(v)Object.assign(P,JSON.parse(v))}catch(e){}P.prog=P.prog||{};refresh();renderDaily()})}
 if(!LOCKED){bootApp()}else{UNLOCK_CB=bootApp}   /* token asinxron tekshirilsa — keyin ishga tushadi */
 </script>
-<script src="sync.js?v=11"></script>
+<script src="sync.js?v=12"></script>
 </body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <style>#snow{position:fixed;inset:0;z-index:200;pointer-events:none}</style>
